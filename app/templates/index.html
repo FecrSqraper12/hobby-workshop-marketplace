@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Hobby Workshop Marketplace</h1>
+<p>Connected to MySQL {{ version }}.</p>
+
+<h2>Database tables</h2>
+{% if tables %}
+<table>
+  <thead><tr><th>Table</th><th>Rows</th></tr></thead>
+  <tbody>
+  {% for t in tables %}
+    <tr><td>{{ t.name }}</td><td>{{ t.rows }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No tables yet. Run <code>python -m scripts.init_db --seed</code>.</p>
+{% endif %}
+{% endblock %}
