@@ -1,4 +1,3 @@
-"""Seed Wishlists: ~1000 x scale distinct (student, visible workshop) pairs. Owner: Yahya Ara"""
 from seed.common import NOW, fetch_all, insert_many, random_datetime
 
 COUNT = 1000

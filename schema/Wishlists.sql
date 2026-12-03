@@ -1,5 +1,3 @@
--- Wishlists: workshops saved by students (M:N Student - Workshop).
--- Owner: Yahya Ara
 CREATE TABLE Wishlists (
     student_id  INT      NOT NULL,
     workshop_id INT      NOT NULL,
