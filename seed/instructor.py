@@ -1,5 +1,3 @@
-"""Seed Instructor: 60 x scale teacher accounts, ~80% approved / 10% pending / 10% rejected.
-Owner: Yahya Ara"""
 from datetime import timedelta
 
 from seed.common import DEMO_PASSWORD_HASH, NOW, fetch_all, insert_many, random_datetime, weighted_choice
@@ -18,7 +16,6 @@ def seed(conn, fake, rng, scale):
             f"{first}.{last}.teach{i}@example.com".lower(),
             DEMO_PASSWORD_HASH,
             rng.random() < 0.95,
-            # registered 4 to 18 months ago, so their workshops can have past runs
             random_datetime(rng, NOW - timedelta(days=540), NOW - timedelta(days=120)),
             status,
             None if status == "PENDING" else rng.choice(admin_ids),
