@@ -1,5 +1,3 @@
--- Workshop: workshop listings created by instructors.
--- Owner: Yahya Ara
 CREATE TABLE Workshop (
     workshop_id       INT           NOT NULL AUTO_INCREMENT,
     instructor_id     INT           NOT NULL,

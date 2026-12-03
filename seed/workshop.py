@@ -1,4 +1,3 @@
-"""Seed Workshop: 200 x scale listings owned by approved instructors. Owner: Yahya Ara"""
 from datetime import timedelta
 
 from seed.common import NOW, fetch_all, insert_many, random_datetime, weighted_choice
