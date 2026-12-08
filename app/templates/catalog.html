@@ -33,7 +33,7 @@
     <tbody>
     {% for workshop in workshops %}
       <tr>
-        <th scope="row">{{ workshop.title }}</th>
+        <th scope="row"><a href="{{ url_for('main.workshop_detail', workshop_id=workshop.workshop_id) }}">{{ workshop.title }}</a></th>
         <td>{{ workshop.category }}</td>
         <td>{{ workshop.instructor }}</td>
         <td>{{ workshop.price }}</td>
