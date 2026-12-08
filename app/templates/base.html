@@ -1,17 +1,40 @@
+{#- Every page extends this layout. Blocks:
+      title       – page name, shown before "· Kindling" in the tab
+      description – one sentence for <meta name="description">
+      band        – full-width section between the header and <main> (hero, dark title band)
+      content     – the page, already inside kd-container + kd-section
+      main_class  – extra classes on <main> (rare)
+    See docs/ui.md. -#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Hobby Workshop Marketplace{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <title>{% block title %}Workshops near you{% endblock %} · Kindling</title>
+  <meta name="description" content="{% block description %}Kindling: small, scheduled hobby workshops with local makers. Pick a workshop, book a session, pay once.{% endblock %}">
+  <meta name="theme-color" content="#6532d6">
+  <link rel="icon" href="{{ url_for('static', filename='img/kindling-mark.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon-32.png') }}" type="image/png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+  <link rel="stylesheet" href="{{ icon_font_url }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/kindling.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
-  <header>
-    <a class="brand" href="{{ url_for('main.index') }}">Hobby Workshop Marketplace</a>
-  </header>
-  <main>
-    {% block content %}{% endblock %}
-  </main>
+  <a class="kd-skip" href="#main">Skip to content</a>
+  <div class="kd-page">
+    {% include "partials/header.html" %}
+    {% block band %}{% endblock %}
+    <main id="main" class="kd-main {% block main_class %}{% endblock %}" tabindex="-1">
+      <div class="kd-container kd-section">
+        {% include "partials/flashes.html" %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+    {% include "partials/footer.html" %}
+  </div>
 </body>
 </html>

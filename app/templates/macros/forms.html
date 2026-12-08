@@ -1,0 +1,88 @@
+{#- Kindling form fields. Import what you need:
+      {% from "macros/forms.html" import field, select, textarea, choice_cards %}
+    Each field takes `errors`: the dict of field name -> message your route built while
+    validating (NFR-04). On error the field shows the message, keeps the user's value and
+    sets aria-invalid + aria-describedby. Always re-render with the submitted values. -#}
+
+{% macro _error(name, errors) -%}
+{% if errors and errors.get(name) %}<span class="kd-error" id="{{ name }}-error"><span class="kd-icon" aria-hidden="true">error</span>{{ errors[name] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro _describedby(name, errors, hint) -%}
+{%- set ids = [] -%}
+{%- if hint %}{% set _ = ids.append(name ~ '-hint') %}{% endif -%}
+{%- if errors and errors.get(name) %}{% set _ = ids.append(name ~ '-error') %}{% endif -%}
+{%- if ids %} aria-describedby="{{ ids|join(' ') }}"{% endif -%}
+{%- if errors and errors.get(name) %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{#- <input>. type: text | email | password | number | date | search ...
+    attrs: extra HTML attributes, e.g. {"min": 0, "autocomplete": "email"}. -#}
+{% macro field(name, label, value="", type="text", errors=none, hint=none, required=false, attrs={}) -%}
+<div class="kd-field{% if errors and errors.get(name) %} kd-field--error{% endif %}">
+  <label class="kd-label" for="{{ name }}">{{ label }}</label>
+  <input class="kd-input" id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if type != 'password' %} value="{{ value if value is not none else '' }}"{% endif %}
+         {%- if required %} required{% endif %}{{ _describedby(name, errors, hint) }}
+         {%- for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>
+  {% if hint %}<span class="kd-hint" id="{{ name }}-hint">{{ hint }}</span>{% endif %}
+  {{ _error(name, errors) }}
+</div>
+{%- endmacro %}
+
+{#- <select>. options: list of (value, label) pairs. placeholder: first empty option. -#}
+{% macro select(name, label, options, selected=none, errors=none, hint=none, placeholder=none, required=false) -%}
+<div class="kd-field{% if errors and errors.get(name) %} kd-field--error{% endif %}">
+  <label class="kd-label" for="{{ name }}">{{ label }}</label>
+  <select class="kd-select" id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}{{ _describedby(name, errors, hint) }}>
+    {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+    {% for value, text in options %}
+    <option value="{{ value }}"{% if selected is not none and value|string == selected|string %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% if hint %}<span class="kd-hint" id="{{ name }}-hint">{{ hint }}</span>{% endif %}
+  {{ _error(name, errors) }}
+</div>
+{%- endmacro %}
+
+{% macro textarea(name, label, value="", errors=none, hint=none, required=false, placeholder="", maxlength=none) -%}
+<div class="kd-field{% if errors and errors.get(name) %} kd-field--error{% endif %}">
+  <label class="kd-label" for="{{ name }}">{{ label }}</label>
+  <textarea class="kd-textarea" id="{{ name }}" name="{{ name }}" placeholder="{{ placeholder }}"
+            {%- if maxlength %} maxlength="{{ maxlength }}"{% endif %}{% if required %} required{% endif %}{{ _describedby(name, errors, hint) }}>{{ value or "" }}</textarea>
+  {% if hint %}<span class="kd-hint" id="{{ name }}-hint">{{ hint }}</span>{% endif %}
+  {{ _error(name, errors) }}
+</div>
+{%- endmacro %}
+
+{#- Segmented choice (2–4 short options), e.g. Student / Instructor / Admin.
+    options: list of (value, label). -#}
+{% macro segmented(name, legend, options, selected=none) -%}
+<div class="kd-field">
+  <span class="kd-label" aria-hidden="true">{{ legend }}</span>
+  <fieldset class="kd-seg">
+    <legend class="kd-visually-hidden">{{ legend }}</legend>
+    {% for value, text in options %}
+    <label><input type="radio" name="{{ name }}" value="{{ value }}"{% if (selected is none and loop.first) or value|string == selected|string %} checked{% endif %}><span>{{ text }}</span></label>
+    {% endfor %}
+  </fieldset>
+</div>
+{%- endmacro %}
+
+{#- Large radio cards, e.g. payment methods or sessions.
+    options: list of dicts {value, title, icon (optional), lines (optional list of text)}. -#}
+{% macro choice_cards(name, legend, options, selected=none, errors=none) -%}
+<fieldset class="kd-fieldset">
+  <legend class="heading-3">{{ legend }}</legend>
+  {% for o in options %}
+  <label class="kd-choice">
+    <input type="radio" name="{{ name }}" value="{{ o.value }}"{% if (selected is none and loop.first) or o.value|string == selected|string %} checked{% endif %}>
+    {% if o.icon %}<span class="kd-icon kd-muted" aria-hidden="true">{{ o.icon }}</span>{% endif %}
+    <span class="kd-stack kd-gap-1">
+      <span class="kd-choice__title">{{ o.title }}</span>
+      {% for line in o.lines or [] %}<span class="kd-meta-line">{{ line }}</span>{% endfor %}
+    </span>
+  </label>
+  {% endfor %}
+  {{ _error(name, errors) }}
+</fieldset>
+{%- endmacro %}

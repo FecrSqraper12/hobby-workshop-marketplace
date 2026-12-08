@@ -1,0 +1,176 @@
+{#- Kindling display components. Import what you need:
+      {% from "macros/ui.html" import workshop_card, rating, badge %}
+    Every macro documents the data it expects. Live examples: /ui (app/routes/styleguide.py). -#}
+
+{#- A Material Symbols icon. The name must be listed in app/ui.py ICON_NAMES. -#}
+{% macro icon(name, fill=false) -%}
+<span class="kd-icon{% if fill %} kd-icon--fill{% endif %}" aria-hidden="true">{{ name }}</span>
+{%- endmacro %}
+
+{#- Category tile: stands in for a photo. size: "" (16:9 card tile) or "mini" (64x36). -#}
+{% macro tile(category, size="") -%}
+{% if size == "mini" -%}
+<span class="kd-mini-tile kd-tone-{{ category|tone }}" aria-hidden="true">{{ category[:1] }}</span>
+{%- else -%}
+<div class="kd-tile kd-tone-{{ category|tone }}" aria-hidden="true">{{ category[:1] }}</div>
+{%- endif %}
+{%- endmacro %}
+
+{#- Five stars for a value 0–5 (decorative; pair with a text value or an aria-label). -#}
+{% macro stars(value) -%}
+<span class="kd-stars" aria-hidden="true">
+  {%- for s in value|star_icons -%}
+  <span class="kd-icon{% if s == 'empty' %} is-empty{% endif %}">{{ 'star' if s == 'empty' else s }}</span>
+  {%- endfor -%}
+</span>
+{%- endmacro %}
+
+{#- Average rating: "4.3 ★★★★½ (10)". No reviews -> "No reviews yet".
+    avg: number or None; count: int; large: true in the dark title band. -#}
+{% macro rating(avg, count, large=false, count_label=none) -%}
+{% if count and avg is not none -%}
+<span class="kd-rating{% if large %} kd-rating--lg{% endif %}" role="img" aria-label="Rated {{ '%.1f'|format(avg) }} out of 5 from {{ count }} review{{ '' if count == 1 else 's' }}">
+  <span class="kd-rating__value" aria-hidden="true">{{ '%.1f'|format(avg) }}</span>{{ stars(avg) }}<span class="kd-rating__count" aria-hidden="true">({{ count_label or count }})</span>
+</span>
+{%- else -%}
+<span class="kd-card__meta">No reviews yet</span>
+{%- endif %}
+{%- endmacro %}
+
+{#- State badge. tone: none (neutral) | "success" | "danger" | "brand" | "highlight". -#}
+{% macro badge(text, tone=none, icon_name=none) -%}
+<span class="kd-badge{% if tone %} kd-badge--{{ tone }}{% endif %}">{% if icon_name %}{{ icon(icon_name) }}{% endif %}{{ text }}</span>
+{%- endmacro %}
+
+{#- Seats of the next session: >3 "6 seats left", 1–3 "Only 2 seats left", 0 "Full".
+    seats None (no upcoming session) renders nothing. -#}
+{% macro seat_state(seats) -%}
+{% if seats is none %}{% elif seats <= 0 -%}
+{{ badge("Full", "danger") }}
+{%- elif seats <= 3 -%}
+{{ badge("Only 1 seat left" if seats == 1 else "Only %d seats left"|format(seats), "highlight") }}
+{%- else -%}
+<span class="kd-seats">{{ seats }} seats left</span>
+{%- endif %}
+{%- endmacro %}
+
+{#- Workshop card for kd-grid (catalog, wishlist). Expects the Q-01 row shape:
+      title, category, instructor, price, avg_rating, review_count,
+      next_run_start (date or None), free_seats_next_run (int or None),
+      optional: schedule ("Thursdays 19:00–21:00").
+    url: link to the detail page. remove_url: shows the wishlist heart (POST). -#}
+{% macro workshop_card(w, url, remove_url=none) -%}
+<article class="kd-card">
+  {% if remove_url %}
+  <form method="post" action="{{ remove_url }}">
+    <button class="kd-heart" type="submit" aria-label="Remove {{ w.title }} from wishlist">{{ icon("favorite") }}</button>
+  </form>
+  {% endif %}
+  {{ tile(w.category) }}
+  <div class="kd-card__body">
+    <h3 class="kd-card__title"><a href="{{ url }}">{{ w.title }}</a></h3>
+    <p class="kd-card__meta">{{ w.instructor }}</p>
+    {{ rating(w.avg_rating, w.review_count) }}
+    <p class="kd-card__meta">
+      {%- if w.next_run_start -%}
+        {% if w.schedule %}{{ w.schedule }} · {% endif %}starts {{ w.next_run_start|day_month }}
+      {%- else -%}No upcoming sessions{%- endif -%}
+    </p>
+    <div class="kd-card__price"><span class="kd-price">{{ w.price|lira }}</span>{{ seat_state(w.free_seats_next_run if w.next_run_start else none) }}</div>
+  </div>
+</article>
+{%- endmacro %}
+
+{#- Search result row for kd-results: same data as workshop_card, laid out as a list. -#}
+{% macro result_row(w, url) -%}
+<article class="kd-result">
+  {{ tile(w.category) }}
+  <div class="kd-stack kd-gap-2">
+    <h2 class="kd-result__title"><a href="{{ url }}">{{ w.title }}</a></h2>
+    <p class="body-sm kd-muted">{{ w.instructor }}</p>
+    {{ rating(w.avg_rating, w.review_count) }}
+    {% if w.next_run_start %}
+    <span class="kd-meta-line">{{ icon("calendar_month") }}{% if w.schedule %}{{ w.schedule }} · {% endif %}starts {{ w.next_run_start|day_month }}</span>
+    {% else %}
+    <span class="kd-meta-line">{{ icon("calendar_month") }}No upcoming sessions</span>
+    {% endif %}
+    <span>{{ badge(w.category) }}</span>
+  </div>
+  <div class="kd-result__price">
+    <span class="kd-price">{{ w.price|lira }}</span>
+    {{ seat_state(w.free_seats_next_run if w.next_run_start else none) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{#- Alert / flash message. tone: "info" | "success" | "danger". -#}
+{% macro alert(message, tone="info") -%}
+{% set icons = {"info": "info", "success": "check_circle", "danger": "error"} %}
+<div class="kd-alert{% if tone != 'info' %} kd-alert--{{ tone }}{% endif %}" role="{{ 'alert' if tone == 'danger' else 'status' }}">
+  {{ icon(icons.get(tone, "info")) }}<span>{{ message }}</span>
+</div>
+{%- endmacro %}
+
+{#- Empty state for a list with no rows. -#}
+{% macro empty_state(icon_name, title, text, action_url=none, action_label=none) -%}
+<section class="kd-panel kd-empty">
+  <span class="kd-empty__icon">{{ icon(icon_name) }}</span>
+  <h2 class="heading-3">{{ title }}</h2>
+  <p class="kd-muted">{{ text }}</p>
+  {% if action_url %}<a class="kd-btn kd-btn--secondary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</section>
+{%- endmacro %}
+
+{#- Tabs as links. links: list of {label, href, current} (e.g. admin_tabs from app/ui.py). -#}
+{% macro tabs(links, label) -%}
+<nav class="kd-tabs" aria-label="{{ label }}">
+  {% for link in links %}
+  <a class="kd-tab" href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.label }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{#- Page title row with an optional action on the right (call block). -#}
+{% macro page_title(title, subtitle=none) -%}
+<div class="kd-row kd-between">
+  <div class="kd-stack kd-gap-1">
+    <h1 class="heading-1">{{ title }}</h1>
+    {% if subtitle %}<p class="kd-muted">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+
+{#- One review. r: {full_name, rating, reviewed_at, comment}. own: highlights it and shows
+    Edit/Delete; pass edit_url and delete_url (POST) when own. -#}
+{% macro review(r, own=false, edit_url=none, delete_url=none) -%}
+<article class="kd-review{% if own %} kd-review--own{% endif %}">
+  <div class="kd-row kd-between">
+    <div class="kd-row kd-gap-3">
+      <span class="kd-avatar" aria-hidden="true">{{ r.full_name|initials }}</span>
+      <span class="kd-stack kd-gap-0"><span class="label">{{ r.full_name }}</span><span class="body-sm kd-muted">{{ r.reviewed_at|full_date }}</span></span>
+      {% if own %}{{ badge("Your review", "brand") }}{% endif %}
+    </div>
+    {% if own %}
+    <div class="kd-actions kd-gap-1">
+      {% if edit_url %}<a class="kd-btn kd-btn--ghost kd-btn--sm" href="{{ edit_url }}">{{ icon("edit") }}Edit</a>{% endif %}
+      {% if delete_url %}<form method="post" action="{{ delete_url }}"><button class="kd-btn kd-btn--ghost kd-btn--sm" type="submit">{{ icon("delete") }}Delete</button></form>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <span role="img" aria-label="{{ r.rating }} out of 5">{{ stars(r.rating) }}</span>
+  {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+</article>
+{%- endmacro %}
+
+{#- Category card for the home page grid. c: {name, workshop_count}. url: catalog filtered
+    by the category, or None while the catalog page does not exist. -#}
+{% macro category_card(c, url=none) -%}
+<article class="kd-card">
+  {{ tile(c.name) }}
+  <div class="kd-card__body">
+    <h3 class="kd-card__title">{% if url %}<a href="{{ url }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</h3>
+    <p class="kd-card__meta">{{ c.workshop_count }} workshop{{ '' if c.workshop_count == 1 else 's' }}</p>
+  </div>
+</article>
+{%- endmacro %}

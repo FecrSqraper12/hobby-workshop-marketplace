@@ -1,19 +1,43 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Hobby Workshop Marketplace</h1>
-<p>Connected to MySQL {{ version }}.</p>
+{% from "macros/ui.html" import category_card, icon %}
+{% set catalog_url = safe_url('main.catalog') %}
+{% set register_url = safe_url('auth.register') %}
 
-<h2>Database tables</h2>
-{% if tables %}
-<table>
-  <thead><tr><th>Table</th><th>Rows</th></tr></thead>
-  <tbody>
-  {% for t in tables %}
-    <tr><td>{{ t.name }}</td><td>{{ t.rows }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p>No tables yet. Run <code>python -m scripts.init_db --seed</code>.</p>
-{% endif %}
+{% block band %}
+<section class="kd-hero" aria-labelledby="hero-title">
+  <div class="kd-container kd-hero__inner">
+    <div class="kd-hero__words">
+      <span class="kd-badge kd-badge--brand kd-self-start">{{ total }} workshops in {{ categories|length }} crafts</span>
+      <h1 id="hero-title">Learn a craft from people nearby</h1>
+      <p class="body-lg kd-muted">Small classes with local makers. Pick a workshop, book a session, pay once.</p>
+      <div class="kd-actions">
+        <a class="kd-btn kd-btn--primary kd-btn--lg" href="{{ catalog_url or '#categories' }}">Browse workshops</a>
+        {% if register_url %}<a class="kd-btn kd-btn--secondary kd-btn--lg" href="{{ register_url }}">Teach on Kindling</a>{% endif %}
+      </div>
+    </div>
+    <div class="kd-mosaic" aria-hidden="true">
+      {% for c in (categories|sort(attribute='workshop_count', reverse=true))[:6] %}
+      <div class="kd-tile kd-tone-{{ c.name|tone }}">{{ c.name[:1] }}<span>{{ c.name }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<div class="kd-container">
+  <div class="kd-stats">
+    <div class="kd-stat">{{ icon("group") }}<span><strong>Small groups</strong>Every session has a set number of seats</span></div>
+    <div class="kd-stat">{{ icon("payments") }}<span><strong>Pay once</strong>One price for the whole session run</span></div>
+    <div class="kd-stat">{{ icon("reviews") }}<span><strong>Honest reviews</strong>Only enrolled students can review</span></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="kd-stack kd-gap-6" id="categories" aria-labelledby="cat-title">
+  <h2 class="heading-2" id="cat-title">Browse by category</h2>
+  <div class="kd-grid kd-grid--compact">
+    {% for c in categories %}
+      {{ category_card(c, safe_url('main.catalog', category_id=c.category_id)) }}
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

@@ -1,0 +1,7 @@
+{#- Flask flash messages. flash("...", "success" | "error" | "info"). -#}
+{% from "macros/ui.html" import alert %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    {{ alert(message, {"success": "success", "error": "danger", "danger": "danger"}.get(category, "info")) }}
+  {% endfor %}
+{% endwith %}

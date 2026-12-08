@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, tile, stars, rating, badge, seat_state, workshop_card, result_row, alert, empty_state, tabs, page_title, review %}
+{% from "macros/forms.html" import field, select, textarea, segmented, choice_cards %}
+{% block title %}UI style guide{% endblock %}
+
+{#- Every component on one page, with the exact macro calls to copy. Sample data:
+    app/routes/styleguide.py. The swatches are the only inline styles allowed. -#}
+{% block content %}
+{% call page_title("UI style guide", "Kindling components with sample data. Copy the macro calls from app/templates/ui/styleguide.html.") %}
+  <a class="kd-btn kd-btn--secondary" href="{{ url_for('main.index') }}">{{ icon("arrow_back") }}Home</a>
+{% endcall %}
+
+<section class="kd-stack" aria-labelledby="sg-colors">
+  <h2 class="heading-2" id="sg-colors">Colour tokens</h2>
+  <p class="kd-muted kd-measure">Use them through the kd- classes. In custom CSS, use var(--name); never a hex value.</p>
+  <div class="kd-row kd-gap-3">
+    {% for c in colors %}
+    <div class="kd-stack kd-gap-1">
+      <span style="display: block; width: 112px; height: 56px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--{{ c }})"></span>
+      <code class="body-sm">--{{ c }}</code>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-type">
+  <h2 class="heading-2" id="sg-type">Type</h2>
+  <p class="display">display · Learn a craft</p>
+  <p class="heading-1">heading-1 · Advanced Wheel Throwing</p>
+  <p class="heading-2">heading-2 · Student reviews</p>
+  <p class="heading-3">heading-3 · Upcoming sessions</p>
+  <p class="body-lg">body-lg · Small groups, real tools, a set price.</p>
+  <p class="body">body · Eight Thursday evenings at the studio.</p>
+  <p class="body-sm kd-muted">body-sm kd-muted · Michael Rice · Thursdays 19:00–21:00</p>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-buttons">
+  <h2 class="heading-2" id="sg-buttons">Buttons</h2>
+  <div class="kd-row">
+    <button class="kd-btn kd-btn--primary" type="button">Enroll and pay</button>
+    <button class="kd-btn kd-btn--secondary" type="button">{{ icon("favorite") }}Add to wishlist</button>
+    <button class="kd-btn kd-btn--ghost" type="button">Cancel</button>
+    <button class="kd-btn kd-btn--danger" type="button">Ban user</button>
+    <button class="kd-btn kd-btn--danger-outline" type="button">Drop out</button>
+    <button class="kd-btn kd-btn--primary kd-btn--sm" type="button">Approve</button>
+    <button class="kd-btn kd-btn--secondary kd-btn--icon" type="button" aria-label="Menu">{{ icon("menu") }}</button>
+  </div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-status">
+  <h2 class="heading-2" id="sg-status">Badges, seats and ratings</h2>
+  <div class="kd-row">
+    {{ badge("Approved", "success", "check") }} {{ badge("Pending", none, "schedule") }} {{ badge("Banned", "danger", "block") }}
+    {{ badge("Your review", "brand") }} {{ seat_state(6) }} {{ seat_state(2) }} {{ seat_state(0) }}
+  </div>
+  <div class="kd-row kd-gap-6">
+    {{ rating(4.3, 10) }} {{ rating(3.6, 19, large=true, count_label="19 reviews") }} {{ rating(none, 0) }}
+    <span class="kd-row kd-gap-3"><span class="kd-big-rating">3.6</span>{{ stars(3.6) }}</span>
+  </div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-alerts">
+  <h2 class="heading-2" id="sg-alerts">Alerts</h2>
+  {{ alert("You're enrolled in Advanced Wheel Throwing. See you on 30 Dec.", "success") }}
+  {{ alert("This session is full. Choose another date or add the workshop to your wishlist.", "danger") }}
+  {{ alert("New workshops are reviewed by an admin before they appear in the catalog.") }}
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-cards">
+  <h2 class="heading-2" id="sg-cards">Workshop cards · workshop_card(w, url)</h2>
+  <div class="kd-grid">
+    {% for w in workshops %}{{ workshop_card(w, "#") }}{% endfor %}
+  </div>
+  <h3 class="heading-3">With the wishlist heart · workshop_card(w, url, remove_url)</h3>
+  <div class="kd-grid">{{ workshop_card(workshops[0], "#", remove_url="#") }}</div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-results">
+  <h2 class="heading-2" id="sg-results">Search results · result_row(w, url)</h2>
+  <div class="kd-results">
+    {% for w in workshops[:2] %}{{ result_row(w, "#") }}{% endfor %}
+  </div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-forms">
+  <h2 class="heading-2" id="sg-forms">Forms</h2>
+  <form class="kd-panel kd-panel--lg" method="post" action="#" novalidate>
+    <div class="kd-form-grid">
+      <div class="kd-span">{{ field("title", "Title", "Intermediate Glazing Techniques", required=true) }}</div>
+      {{ select("category_id", "Category", [(11, "Pottery"), (4, "Dance")], selected=11) }}
+      {{ field("price", "Price (₺)", -50, type="number", errors=errors, attrs={"min": 0, "step": 1}) }}
+      <div class="kd-span">{{ textarea("description", "Description", placeholder="What will students make?", hint="Shown on the workshop page.") }}</div>
+      {{ segmented("role", "Log in as", [("student", "Student"), ("instructor", "Instructor"), ("admin", "Admin")]) }}
+    </div>
+    {{ choice_cards("payment_method", "Payment method", [
+         {"value": "CREDIT_CARD", "title": "Credit card", "icon": "credit_card"},
+         {"value": "DEBIT_CARD", "title": "Debit card", "icon": "payments"},
+         {"value": "BANK_TRANSFER", "title": "Bank transfer", "icon": "account_balance"}]) }}
+    <div class="kd-actions kd-actions--stack">
+      <button class="kd-btn kd-btn--primary" type="button">Save workshop</button>
+      <button class="kd-btn kd-btn--secondary" type="button">Cancel</button>
+    </div>
+  </form>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-table">
+  <h2 class="heading-2" id="sg-table">Table and tabs</h2>
+  {{ tabs([{"label": "Approvals", "href": "#", "current": false}, {"label": "User bans", "href": "#", "current": true}, {"label": "Moderation log", "href": "#", "current": false}], "Admin sections") }}
+  <div class="kd-table-wrap">
+    <table class="kd-table">
+      <caption class="kd-visually-hidden">User bans</caption>
+      <thead><tr><th scope="col">User</th><th scope="col">Type</th><th scope="col">Reason</th><th scope="col">Banned</th><th scope="col">By</th><th scope="col">Status</th><th scope="col"><span class="kd-visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for b in bans %}
+        <tr>
+          <td class="label">{{ b.name }}</td><td>{{ b.type }}</td><td>{{ b.reason }}</td>
+          <td>{{ b.banned_at|full_date }}</td><td>{{ b.by }}</td>
+          <td>{{ badge("Banned", "danger") if b.active else badge("Lifted") }}</td>
+          <td><div class="kd-actions">{% if b.active %}<button class="kd-btn kd-btn--secondary kd-btn--sm" type="button">Lift ban</button>{% endif %}</div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-reviews">
+  <h2 class="heading-2" id="sg-reviews">Reviews</h2>
+  {{ review(reviews[0], own=true, edit_url="#", delete_url="#") }}
+  <div class="kd-reviews">{{ review(reviews[1]) }}</div>
+</section>
+
+<section class="kd-stack" aria-labelledby="sg-empty">
+  <h2 class="heading-2" id="sg-empty">Empty state and tiles</h2>
+  {{ empty_state("search_off", "No workshops match “glassblowing” yet.", "Try another word or browse all categories.", url_for('main.index'), "Browse all workshops") }}
+  <div class="kd-row">{% for c in ["Pottery", "Music", "Gardening", "Woodworking", "Dance", "Photography"] %}{{ tile(c, "mini") }}{% endfor %}</div>
+</section>
+{% endblock %}
