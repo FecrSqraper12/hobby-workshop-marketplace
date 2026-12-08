@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Kindling symbol</title>
+  <desc id="desc">A white flame and amber spark rising above crossed kindling on a violet rounded square.</desc>
+  <rect width="256" height="256" rx="64" fill="#6532d6"/>
+  <path fill="#ffffff" d="M79 178 86 169 177 191 174 201ZM169 169 177 178 87 203 81 194Z"/>
+  <path fill="#ffffff" d="M128 45c-4 18-14 31-26 45-10 12-16 25-16 41 0 28 18 47 42 52 24-5 42-24 42-52 0-20-9-34-21-49-5 10-12 17-20 22 2-20 0-40-1-59Z"/>
+  <circle cx="130" cy="126" r="9" fill="#f5b83d"/>
+</svg>
