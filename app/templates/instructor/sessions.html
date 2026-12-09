@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, badge, empty_state, icon %}
+
+{% block title %}Sessions · {{ workshop.title }}{% endblock %}
+{% block description %}Manage runs for {{ workshop.title }}.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {% call page_title("Sessions: " ~ workshop.title, workshop.category ~ " · " ~ (workshop.price|lira)) %}
+    <div class="kd-actions">
+      <a class="kd-btn kd-btn--secondary" href="{{ url_for('instructor.workshops') }}">Back to my workshops</a>
+      <a class="kd-btn kd-btn--primary" href="{{ url_for('instructor.create_session', workshop_id=workshop.workshop_id) }}">Add session</a>
+    </div>
+  {% endcall %}
+
+  {% if not sessions %}
+    {{ empty_state(
+        "calendar_month",
+        "No sessions scheduled yet",
+        "Add your first session with dates, weekly schedule, venue, and seat capacity.",
+        url_for('instructor.create_session', workshop_id=workshop.workshop_id),
+        "Add session"
+    ) }}
+  {% else %}
+    <div class="kd-stack kd-gap-3">
+      {% for s in sessions %}
+      {% set seats_left = s.capacity - s.active_enrolled %}
+      <article class="kd-panel kd-row kd-between">
+        <div class="kd-stack kd-gap-1">
+          <div class="kd-row kd-gap-2">
+            <h2 class="heading-3">{{ s.start_date|full_date }} – {{ s.end_date|full_date }}</h2>
+            {% if seats_left <= 0 %}
+              {{ badge("Full (" ~ s.active_enrolled ~ "/" ~ s.capacity ~ ")", "danger") }}
+            {% else %}
+              {{ badge(s.active_enrolled ~ "/" ~ s.capacity ~ " enrolled", "success") }}
+            {% endif %}
+          </div>
+          <p class="kd-meta-line">{{ icon("calendar_month") }}{{ s.schedule }}</p>
+          <p class="body-sm kd-muted">Venue: {{ s.venue }}</p>
+        </div>
+        <div class="kd-actions">
+          <a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ url_for('instructor.edit_session', workshop_id=workshop.workshop_id, session_id=s.session_id) }}">
+            {{ icon("edit") }}Edit
+          </a>
+          <form method="post" action="{{ url_for('instructor.delete_session', workshop_id=workshop.workshop_id, session_id=s.session_id) }}"
+                onsubmit="return confirm('Delete this session?');">
+            <button class="kd-btn kd-btn--ghost kd-btn--sm" type="submit">{{ icon("delete") }}Delete</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
