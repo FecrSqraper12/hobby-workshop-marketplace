@@ -3,6 +3,7 @@ import re
 from flask import Blueprint, abort, jsonify, render_template, request
 
 from app.db import query
+from app.routes.reviews import review_state
 
 bp = Blueprint("main", __name__)
 
@@ -68,7 +69,7 @@ WORKSHOP_SESSIONS_SQL = """
 """
 
 WORKSHOP_REVIEWS_SQL = """
-    SELECT st.full_name AS reviewer, r.rating, r.comment, DATE(r.reviewed_at) AS reviewed_on
+    SELECT r.student_id, st.full_name, r.rating, r.comment, r.reviewed_at
     FROM Reviews r
     JOIN Student st ON st.student_id = r.student_id
     WHERE r.workshop_id = %s
@@ -140,7 +141,8 @@ def workshop_detail(workshop_id):
     sessions = query(WORKSHOP_SESSIONS_SQL, params)
     reviews = query(WORKSHOP_REVIEWS_SQL, params)
     return render_template(
-        "workshop_detail.html", workshop=workshop, sessions=sessions, reviews=reviews
+        "workshop_detail.html", workshop=workshop, sessions=sessions, reviews=reviews,
+        workshop_id=int(workshop_id), review_state=review_state(int(workshop_id)),
     )
 
 

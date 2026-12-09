@@ -153,7 +153,7 @@ The **(suggested)** rows are names nobody has used yet. Keep them unless you hav
 | My enrollments and drop out | `student.enrollments` | `student/enrollments.html` | #28 |
 | Enroll and pay | `student.enroll(session_id)` (suggested) | `student/enroll.html` | #28, #29 |
 | Wishlist | `student.wishlist`, `student.wishlist_add/remove(workshop_id)` (suggested, POST) | `student/wishlist.html` | #25 |
-| Write, edit or delete a review | `student.review_*` (suggested) | `student/review.html` | #30 |
+| Write, edit or delete a review | `reviews.form(workshop_id)` (GET/POST), `reviews.delete(workshop_id)` (POST) | `reviews/form.html` | #30 |
 | My workshops | `instructor.workshops` | `instructor/workshops.html` | #24 |
 | Sessions of a workshop | `instructor.sessions(workshop_id)` (suggested) | `instructor/sessions.html` | #22 |
 | Admin approvals | `admin.approvals` | `admin/approvals.html` | #23 |
