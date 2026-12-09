@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Workshop Catalog | Hobby Workshop Marketplace{% endblock %}
+{% block content %}
+<h1>Workshop Catalog</h1>
+<form action="{{ url_for('main.catalog') }}" method="get">
+  <label for="category_id">Category</label>
+  <select id="category_id" name="category_id">
+    <option value="">All categories</option>
+    {% for category in categories %}
+    <option value="{{ category.category_id }}"{% if category.category_id == category_id %} selected{% endif %}>{{ category.name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+{% if invalid_category %}
+<p role="alert">Choose a valid category or select All categories.</p>
+{% elif workshops %}
+<div class="catalog-table" role="region" aria-label="Workshop catalog results" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Workshop</th>
+        <th scope="col">Category</th>
+        <th scope="col">Instructor</th>
+        <th scope="col">Price</th>
+        <th scope="col">Next session</th>
+        <th scope="col">Free seats</th>
+        <th scope="col">Average rating</th>
+        <th scope="col">Reviews</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for workshop in workshops %}
+      <tr>
+        <th scope="row">{{ workshop.title }}</th>
+        <td>{{ workshop.category }}</td>
+        <td>{{ workshop.instructor }}</td>
+        <td>{{ workshop.price }}</td>
+        <td>{{ workshop.next_run_start or 'No upcoming session' }}</td>
+        <td>{{ workshop.free_seats_next_run if workshop.free_seats_next_run is not none else '—' }}</td>
+        <td>{{ workshop.avg_rating if workshop.avg_rating is not none else 'Not yet rated' }}</td>
+        <td>{{ workshop.review_count }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No workshops found.</p>
+{% endif %}
+{% endblock %}
