@@ -1,6 +1,6 @@
 from flask import Flask
 
-from app import db, ui
+from app import auth_utils, db, ui
 from app.config import Config
 
 
@@ -9,6 +9,7 @@ def create_app(config=Config):
     app.config.from_object(config)
     app.config_obj = config
     db.init_app(app)
+    auth_utils.init_app(app)
     ui.init_app(app)
 
     # Blueprints
