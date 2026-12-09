@@ -265,6 +265,12 @@ a:hover { color: var(--brand-strong); }
 @media (min-width: 768px) { .kd-result { grid-template-columns: 260px minmax(0, 1fr) auto; } }
 .kd-result:hover .kd-tile { filter: brightness(0.9); }
 .kd-result .kd-tile { font-size: 48px; }
+/* Phones: a small square thumbnail on the left, price under the text. */
+@media (max-width: 767px) {
+  .kd-result { grid-template-columns: 88px minmax(0, 1fr); column-gap: var(--space-4); }
+  .kd-result .kd-tile { aspect-ratio: 1; font-size: 32px; grid-row: span 2; align-self: start; }
+  .kd-result__price { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+}
 .kd-result__title { font: 700 18px/24px var(--font-sans); }
 .kd-result__title a { color: var(--ink); text-decoration: none; }
 .kd-result__title a::after { content: ""; position: absolute; inset: 0; }
