@@ -33,6 +33,6 @@ def read_verification_token(token):
 
 
 def send_verification_link(role, email):
-    link = url_for("register.verify_email", token=make_verification_token(role, email), _external=True)
+    link = url_for("auth.verify_email", token=make_verification_token(role, email), _external=True)
     print(f"[e-mail verification] {email}: {link}", flush=True)
     return link
