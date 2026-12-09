@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Admin log in{% endblock %}
+{% block description %}Administrator sign-in for Kindling.{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title("Admin log in", "Sign in with your administrator account.") }}
+  {% if errors.get("form") %}
+    {{ alert(errors["form"], "danger") }}
+  {% elif errors %}
+    {{ alert("Please fix the fields marked below.", "danger") }}
+  {% endif %}
+  <form class="kd-panel kd-panel--lg kd-stack" method="post" action="{{ url_for('auth.admin_login') }}" novalidate>
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    {{ field("email", "Admin e-mail", form.get("email", ""), type="email", errors=errors, required=true,
+             attrs={"maxlength": 255, "autocomplete": "email"}) }}
+    {{ field("password", "Password", type="password", errors=errors, required=true,
+             attrs={"autocomplete": "current-password"}) }}
+    <div class="kd-actions">
+      <button class="kd-btn kd-btn--primary kd-btn--lg kd-btn--block" type="submit">Log in as Admin</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
