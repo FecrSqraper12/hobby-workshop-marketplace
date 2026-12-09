@@ -1,16 +1,21 @@
 {% extends "base.html" %}
 {% from "macros/ui.html" import page_title, alert %}
-{% from "macros/forms.html" import field %}
+{% from "macros/forms.html" import field, segmented %}
 
 {% block title %}Sign up{% endblock %}
-{% block description %}Create a Kindling student account to book hobby workshops.{% endblock %}
+{% block description %}Create a Kindling student or instructor account.{% endblock %}
 
 {% block content %}
 {% set login_url = safe_url('auth.login') %}
 <div class="kd-narrow kd-stack kd-gap-6">
-  {{ page_title("Create your account", "Book small hobby workshops with local makers.") }}
+  {{ page_title("Create your account", "Book small hobby workshops or apply to teach as an instructor.") }}
   {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
   <form class="kd-panel kd-panel--lg kd-stack" method="post" action="{{ url_for('auth.register') }}" novalidate>
+    {{ segmented("role", "Account type", [
+        ("student", "Student"),
+        ("instructor", "Instructor"),
+    ], selected=form.get("role", "student")) }}
+    <p class="body-sm kd-muted">Instructor accounts require admin approval after e-mail verification before publishing workshops.</p>
     {{ field("full_name", "Full name", form.get("full_name", ""), errors=errors, required=true,
              attrs={"maxlength": 100, "autocomplete": "name"}) }}
     {{ field("email", "E-mail address", form.get("email", ""), type="email", errors=errors, required=true,

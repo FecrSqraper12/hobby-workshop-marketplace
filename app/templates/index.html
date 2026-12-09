@@ -12,7 +12,7 @@
       <p class="body-lg kd-muted">Small classes with local makers. Pick a workshop, book a session, pay once.</p>
       <div class="kd-actions">
         <a class="kd-btn kd-btn--primary kd-btn--lg" href="{{ catalog_url or '#categories' }}">Browse workshops</a>
-        {% if register_url %}<a class="kd-btn kd-btn--secondary kd-btn--lg" href="{{ register_url }}">Teach on Kindling</a>{% endif %}
+        {% if register_url %}<a class="kd-btn kd-btn--secondary kd-btn--lg" href="{{ safe_url('auth.register', role='instructor') }}">Teach on Kindling</a>{% endif %}
       </div>
     </div>
     <div class="kd-mosaic" aria-hidden="true">
