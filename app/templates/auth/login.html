@@ -17,8 +17,8 @@
   <form class="kd-panel kd-panel--lg kd-stack" method="post" action="{{ url_for('auth.login') }}" novalidate>
     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     {{ segmented("role", "Account type", [
-        ("student", "Log in as Student"),
-        ("instructor", "Log in as Instructor"),
+        ("student", "Student"),
+        ("instructor", "Instructor"),
     ], selected=form.get("role", "student")) }}
     {{ field("email", "E-mail address", form.get("email", ""), type="email", errors=errors, required=true,
              attrs={"maxlength": 255, "autocomplete": "email"}) }}

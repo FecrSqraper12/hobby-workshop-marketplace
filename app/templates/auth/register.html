@@ -15,7 +15,6 @@
         ("student", "Student"),
         ("instructor", "Instructor"),
     ], selected=form.get("role", "student")) }}
-    <p class="body-sm kd-muted">Instructor accounts require admin approval after e-mail verification before publishing workshops.</p>
     {{ field("full_name", "Full name", form.get("full_name", ""), errors=errors, required=true,
              attrs={"maxlength": 100, "autocomplete": "name"}) }}
     {{ field("email", "E-mail address", form.get("email", ""), type="email", errors=errors, required=true,
