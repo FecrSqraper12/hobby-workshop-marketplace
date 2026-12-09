@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+
+{% block title %}E-mail verification{% endblock %}
+
+{% block content %}
+{% set login_url = safe_url('auth.login') %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title("E-mail verification") }}
+  {% if status == "verified" %}
+    {{ alert(email ~ " is now verified.", "success") }}
+  {% elif status == "already" %}
+    {{ alert(email ~ " was already verified.", "info") }}
+  {% elif status == "expired" %}
+    {{ alert("This verification link has expired. Links are valid for 24 hours.", "danger") }}
+  {% elif status == "missing" %}
+    {{ alert("No account exists for this verification link.", "danger") }}
+  {% else %}
+    {{ alert("This verification link is not valid.", "danger") }}
+  {% endif %}
+  <div class="kd-actions">
+    {% if status in ("verified", "already") and login_url %}
+    <a class="kd-btn kd-btn--primary" href="{{ login_url }}">Log in</a>
+    {% endif %}
+    <a class="kd-btn kd-btn--secondary" href="{{ url_for('main.catalog') }}">Browse workshops</a>
+  </div>
+</div>
+{% endblock %}

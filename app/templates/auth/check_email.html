@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+
+{% block title %}Check your e-mail{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title("Check your e-mail") }}
+  <section class="kd-panel kd-panel--lg">
+    <p>We sent a verification link to <strong>{{ email }}</strong>.</p>
+    <p class="kd-muted">Open the link within 24 hours to verify your account.</p>
+    {% if dev_link %}
+    {{ alert("Development mode: no e-mail is sent. The link is also printed in the terminal.", "info") }}
+    <a class="kd-btn kd-btn--secondary" href="{{ dev_link }}">Open verification link</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Sign up{% endblock %}
+{% block description %}Create a Kindling student account to book hobby workshops.{% endblock %}
+
+{% block content %}
+{% set login_url = safe_url('auth.login') %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title("Create your account", "Book small hobby workshops with local makers.") }}
+  {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
+  <form class="kd-panel kd-panel--lg kd-stack" method="post" action="{{ url_for('auth.register') }}" novalidate>
+    {{ field("full_name", "Full name", form.get("full_name", ""), errors=errors, required=true,
+             attrs={"maxlength": 100, "autocomplete": "name"}) }}
+    {{ field("email", "E-mail address", form.get("email", ""), type="email", errors=errors, required=true,
+             hint="We send a verification link to this address.",
+             attrs={"maxlength": 255, "autocomplete": "email"}) }}
+    <div class="kd-form-grid">
+      {{ field("password", "Password", type="password", errors=errors, required=true,
+               hint="At least 8 characters.", attrs={"minlength": 8, "autocomplete": "new-password"}) }}
+      {{ field("confirm_password", "Repeat password", type="password", errors=errors, required=true,
+               attrs={"autocomplete": "new-password"}) }}
+    </div>
+    <div class="kd-actions">
+      <button class="kd-btn kd-btn--primary kd-btn--lg kd-btn--block" type="submit">Create account</button>
+    </div>
+    {% if login_url %}<p class="body-sm kd-muted">Already have an account? <a href="{{ login_url }}">Log in</a></p>{% endif %}
+  </form>
+</div>
+{% endblock %}
