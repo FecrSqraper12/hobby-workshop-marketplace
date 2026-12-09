@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 644 160" role="img" aria-labelledby="title desc">
+  <title id="title">Kindling white logo</title>
+  <desc id="desc">One-colour white Kindling flame, crossed kindling, and wordmark for dark backgrounds.</desc>
+  <g transform="translate(8 24) scale(.4375)" fill="#ffffff">
+    <path d="M79 178 86 169 177 191 174 201ZM169 169 177 178 87 203 81 194Z"/>
+    <path d="M128 45c-4 18-14 31-26 45-10 12-16 25-16 41 0 28 18 47 42 52 24-5 42-24 42-52 0-20-9-34-21-49-5 10-12 17-20 22 2-20 0-40-1-59Z"/>
+    <circle cx="130" cy="126" r="9"/>
+  </g>
+  <text x="144" y="116" fill="#ffffff" font-family="'Plus Jakarta Sans', 'Avenir Next', sans-serif" font-size="82" font-weight="800" letter-spacing="-1.64">Kindling</text>
+</svg>

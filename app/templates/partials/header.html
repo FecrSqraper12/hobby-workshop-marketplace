@@ -1,0 +1,54 @@
+{#- Site header: logo, keyword search, role-based links (app/ui.py NAV_LINKS).
+    The search form and each link appear only once their endpoint is registered. -#}
+{% set search_url = safe_url('main.search') %}
+{% set login_url = safe_url('auth.login') %}
+{% set register_url = safe_url('auth.register') %}
+{% set logout_url = safe_url('auth.logout') %}
+<header class="kd-header">
+  <div class="kd-container kd-header__inner">
+    <a class="kd-logo" href="{{ url_for('main.index') }}">
+      <img src="{{ url_for('static', filename='img/kindling-mark.svg') }}" alt="" width="30" height="30">Kindling
+    </a>
+
+    {% if search_url %}
+    <form class="kd-search" role="search" action="{{ search_url }}" method="get">
+      <label class="kd-visually-hidden" for="site-search">Search workshops</label>
+      <span class="kd-icon" aria-hidden="true">search</span>
+      <input class="kd-input" id="site-search" name="q" type="search" value="{{ request.args.get('q', '') }}"
+             placeholder="Search for anything: pottery, salsa, sourdough">
+    </form>
+    {% endif %}
+
+    <nav class="kd-nav" aria-label="Main">
+      {% for link in nav_links %}
+      <a class="kd-nav__link" href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.label }}</a>
+      {% endfor %}
+      <span class="kd-nav__account">
+        {% if current_user %}
+          <span class="kd-avatar" title="{{ current_user.full_name }}">{{ current_user.full_name|initials }}</span>
+          {% if logout_url %}
+          <form method="post" action="{{ logout_url }}"><button class="kd-btn kd-btn--ghost kd-btn--sm" type="submit">Log out</button></form>
+          {% endif %}
+        {% else %}
+          {% if login_url %}<a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ login_url }}">Log in</a>{% endif %}
+          {% if register_url %}<a class="kd-btn kd-btn--primary kd-btn--sm" href="{{ register_url }}">Sign up</a>{% endif %}
+        {% endif %}
+      </span>
+    </nav>
+
+    <details class="kd-menu">
+      <summary class="kd-btn kd-btn--secondary kd-btn--icon" aria-label="Menu"><span class="kd-icon" aria-hidden="true">menu</span></summary>
+      <div class="kd-menu__panel">
+        {% for link in nav_links %}
+        <a class="kd-nav__link" href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.label }}</a>
+        {% endfor %}
+        {% if current_user %}
+          {% if logout_url %}<form method="post" action="{{ logout_url }}"><button class="kd-nav__link" type="submit">Log out</button></form>{% endif %}
+        {% else %}
+          {% if login_url %}<a class="kd-nav__link" href="{{ login_url }}">Log in</a>{% endif %}
+          {% if register_url %}<a class="kd-nav__link" href="{{ register_url }}">Sign up</a>{% endif %}
+        {% endif %}
+      </div>
+    </details>
+  </div>
+</header>
