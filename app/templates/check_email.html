@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Check your e-mail{% endblock %}
+{% block content %}
+<h1>Almost done</h1>
+<p>Your student account for <strong>{{ email }}</strong> was created. We sent a verification link to this
+address; open it within 24 hours to verify your e-mail.</p>
+{% if dev_link %}
+<p><em>Development mode: no e-mail is sent. The link is printed in the terminal and shown here:</em><br>
+<a href="{{ dev_link }}">{{ dev_link }}</a></p>
+{% endif %}
+{% endblock %}

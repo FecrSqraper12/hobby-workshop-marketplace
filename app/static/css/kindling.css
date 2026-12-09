@@ -289,3 +289,5 @@ a:hover { color: var(--brand-strong); }
 /* ---------- Preview frame only ---------- */
 .kd-preview { padding: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .kd-preview--stack { flex-direction: column; align-items: stretch; max-width: 420px; }
+
+.catalog-table { margin-top: 1rem; overflow-x: auto; }
