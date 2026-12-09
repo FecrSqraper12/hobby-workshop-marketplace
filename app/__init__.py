@@ -13,5 +13,7 @@ def create_app(config=Config):
     # Blueprints
     from app.routes.main import bp as main_bp
     app.register_blueprint(main_bp)
+    from app.routes.register import bp as register_bp
+    app.register_blueprint(register_bp)
 
     return app

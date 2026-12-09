@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}E-mail verification{% endblock %}
+{% block content %}
+<h1>E-mail verification</h1>
+{% if status == "verified" %}
+<p>Thank you, <strong>{{ email }}</strong> is now verified.</p>
+{% elif status == "already" %}
+<p><strong>{{ email }}</strong> was already verified.</p>
+{% elif status == "expired" %}
+<p>This verification link has expired. Verification links are valid for 24 hours.</p>
+{% elif status == "missing" %}
+<p>No account exists for this verification link.</p>
+{% else %}
+<p>This verification link is not valid.</p>
+{% endif %}
+{% endblock %}
