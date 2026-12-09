@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ workshop.title }} | Hobby Workshop Marketplace{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('main.catalog') }}">Back to catalog</a></p>
+<h1>{{ workshop.title }}</h1>
+<p>{{ workshop.description or 'No description available.' }}</p>
+<dl>
+  <dt>Category</dt>
+  <dd>{{ workshop.category }}</dd>
+  <dt>Instructor</dt>
+  <dd>{{ workshop.instructor }}</dd>
+  <dt>Price</dt>
+  <dd>{{ workshop.price }}</dd>
+  <dt>Average rating</dt>
+  <dd>{{ workshop.avg_rating ~ ' / 5' if workshop.avg_rating is not none else 'Not yet rated' }}</dd>
+  <dt>Review count</dt>
+  <dd>{{ workshop.review_count }}</dd>
+</dl>
+
+<h2>Sessions</h2>
+{% if sessions %}
+<div class="catalog-table" role="region" aria-label="Workshop sessions" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Starts</th>
+        <th scope="col">Ends</th>
+        <th scope="col">Schedule</th>
+        <th scope="col">Location</th>
+        <th scope="col">Capacity</th>
+        <th scope="col">Free seats</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for session in sessions %}
+      <tr>
+        <td>{{ session.start_date }}</td>
+        <td>{{ session.end_date }}</td>
+        <td>{{ session.schedule }}</td>
+        <td>{{ session.venue }}</td>
+        <td>{{ session.capacity }}</td>
+        <td>{{ session.free_seats }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No sessions listed.</p>
+{% endif %}
+
+<h2>Reviews</h2>
+{% if reviews %}
+<ul>
+  {% for review in reviews %}
+  <li>
+    <p><strong>{{ review.reviewer }}</strong> · {{ review.rating }} / 5 ·
+      <time datetime="{{ review.reviewed_on }}">{{ review.reviewed_on }}</time></p>
+    {% if review.comment %}
+    <p>{{ review.comment }}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No reviews yet.</p>
+{% endif %}
+{% endblock %}
