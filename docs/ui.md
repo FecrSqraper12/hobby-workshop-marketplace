@@ -158,13 +158,17 @@ The **(suggested)** rows are names nobody has used yet. Keep them unless you hav
 | Sessions of a workshop | `instructor.sessions(workshop_id)` (suggested) | `instructor/sessions.html` | #22 |
 | Admin approvals | `admin.approvals` | `admin/approvals.html` | #23 |
 | Admin categories | `admin.categories` | `admin/categories.html` | #21 |
-| Admin user bans | `admin.user_bans` | `admin/user_bans.html` | #32 |
+| Admin user bans | `admin.user_bans` (GET), `admin.ban_user` (POST), `admin.lift_user_ban(user_ban_id)` (POST) | `admin/user_bans.html` | #32 |
 | Admin workshop bans | `admin.workshop_bans` | `admin/workshop_bans.html` | #33 |
 | Moderation log | `admin.moderation_log` | `admin/moderation_log.html` | #34 |
 | UI style guide | `styleguide.index` (`/ui`) | `ui/styleguide.html` | n/a |
 
 Rules for routes:
 
+- Each admin page can live in its own module that adds routes to the shared admin blueprint.
+  This keeps people's work in separate files. See `app/routes/admin_user_bans.py`:
+  `from app.routes.admin import bp`, then import the module in `create_app()` before
+  `register_blueprint(admin_bp)`.
 - Every action that changes data is a `<form method="post">`. Never use a GET link for these.
 - After a successful POST, call `flash()` and then `redirect()`.
 

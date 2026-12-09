@@ -20,6 +20,7 @@ def create_app(config=Config):
     from app.routes.auth import bp as auth_bp
     app.register_blueprint(auth_bp)
     from app.routes.admin import bp as admin_bp
+    from app.routes import admin_user_bans  # noqa: F401  (adds /admin/user-bans to admin_bp)
     app.register_blueprint(admin_bp)
 
     return app
