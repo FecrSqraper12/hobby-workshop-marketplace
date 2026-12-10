@@ -3,7 +3,7 @@ from hmac import compare_digest
 from secrets import token_urlsafe
 
 from flask import (
-    Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for,
+    Blueprint, abort, flash, g, redirect, render_template, request, session, url_for,
 )
 
 from app.auth_utils import role_required
@@ -110,9 +110,6 @@ def enroll(session_id):
     session_id = session_key(session_id)
     student_id = g.user["id"]
     params = (student_id, session_id)
-    # FR-10 supplies a server-side confirmation function for this student, session,
-    # method and exact amount. No payment implementation is configured by default.
-    confirm_payment = current_app.config.get("ENROLLMENT_PAYMENT_CONFIRMATION")
     method = None
     errors = {}
     if request.method == "POST":
@@ -128,10 +125,6 @@ def enroll(session_id):
                 cur.execute(ENROLLMENT_SESSION_SQL + " FOR UPDATE OF w", params)
                 offer = cur.fetchone()
                 require_available(offer)
-                if not callable(confirm_payment):
-                    abort(503, "Enrollment payment is currently unavailable.")
-                if confirm_payment(student_id, session_id, method, offer["price"]) is not True:
-                    abort(422, "Payment was not confirmed. No enrollment was created.")
                 cur.execute(INSERT_ENROLLMENT_SQL, (student_id, session_id, offer["price"], method))
             flash("You are enrolled.", "success")
             return redirect(url_for("student.enrollments"), code=303)
@@ -140,7 +133,7 @@ def enroll(session_id):
     require_available(offer)
     return render_template(
         "student/enroll.html", offer=offer, session_id=session_id, payment_methods=PAYMENT_METHODS.items(),
-        payment_available=callable(confirm_payment), csrf_token=csrf_token(), method=method, errors=errors,
+        csrf_token=csrf_token(), method=method, errors=errors,
     ), 400 if errors else 200
 
 

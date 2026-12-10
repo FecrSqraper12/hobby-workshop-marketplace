@@ -8,9 +8,7 @@
 {{ page_title("Enroll in " ~ offer.title) }}
 <div class="kd-narrow kd-stack">
   <p>{{ date_range(offer.start_date, offer.end_date) }} · {{ '₺{:,.2f}'.format(offer.price) }}</p>
-  {% if not payment_available %}
-    {{ alert("Enrollment payment is currently unavailable.", "info") }}
-  {% endif %}
+  <p class="body-sm kd-muted">The workshop price and selected payment method are stored with your enrollment.</p>
   {% if errors %}
     {{ alert("Please correct the payment method.", "danger") }}
   {% endif %}
@@ -19,7 +17,7 @@
     {{ select("payment_method", "Payment method", payment_methods, selected=method, errors=errors,
               placeholder="Choose a payment method", required=true) }}
     <div class="kd-actions">
-      <button type="submit" class="kd-btn kd-btn--primary"{% if not payment_available %} disabled{% endif %}>Enroll and pay</button>
+      <button type="submit" class="kd-btn kd-btn--primary">Confirm enrollment</button>
       <a class="kd-btn kd-btn--ghost" href="{{ url_for('main.workshop_detail', workshop_id=offer.workshop_id) }}">Back to workshop</a>
     </div>
   </form>
