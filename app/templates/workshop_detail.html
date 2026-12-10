@@ -19,8 +19,8 @@
 
 <h2>Sessions</h2>
 {% if sessions %}
-<div class="catalog-table" role="region" aria-label="Workshop sessions" tabindex="0">
-  <table>
+<div class="kd-table-wrap" role="region" aria-label="Workshop sessions" tabindex="0">
+  <table class="kd-table">
     <thead>
       <tr>
         <th scope="col">Starts</th>
@@ -29,6 +29,9 @@
         <th scope="col">Location</th>
         <th scope="col">Capacity</th>
         <th scope="col">Free seats</th>
+        {% if current_user and current_user.role == 'student' %}
+        <th scope="col">Enrollment</th>
+        {% endif %}
       </tr>
     </thead>
     <tbody>
@@ -40,6 +43,15 @@
         <td>{{ session.venue }}</td>
         <td>{{ session.capacity }}</td>
         <td>{{ session.free_seats }}</td>
+        {% if current_user and current_user.role == 'student' %}
+        <td>
+          {% if session.can_enroll and session.free_seats > 0 %}
+          <a class="kd-btn kd-btn--primary kd-btn--sm" href="{{ url_for('student.enroll', session_id=session.session_id) }}">Enroll</a>
+          {% else %}
+          <span class="kd-muted">Unavailable</span>
+          {% endif %}
+        </td>
+        {% endif %}
       </tr>
     {% endfor %}
     </tbody>

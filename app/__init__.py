@@ -19,5 +19,7 @@ def create_app(config=Config):
     app.register_blueprint(styleguide_bp)
     from app.routes.auth import bp as auth_bp
     app.register_blueprint(auth_bp)
+    from app.routes.student import bp as student_bp
+    app.register_blueprint(student_bp)
 
     return app
