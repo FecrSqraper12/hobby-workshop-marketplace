@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, tabs, badge, empty_state, icon, tile %}
+
+{% block title %}Approvals · Admin{% endblock %}
+{% block description %}Approve or reject pending instructors and workshops.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("Admin", "Review instructor applications and workshop submissions.") }}
+  {{ tabs(admin_tabs, "Admin sections") }}
+
+  <div class="kd-actions">
+    {% for key, label in [("PENDING", "Pending"), ("APPROVED", "Approved"), ("REJECTED", "Rejected"), ("ALL", "All")] %}
+    <a class="kd-btn kd-btn--sm {{ 'kd-btn--primary' if status == key else 'kd-btn--secondary' }}"
+       href="{{ url_for('admin.approvals', status=key) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <section class="kd-stack kd-gap-3">
+    <div class="kd-row kd-gap-2">
+      <h2 class="heading-2">Instructors</h2>
+      {% if pending_instructors %}{{ badge(pending_instructors ~ " pending", "highlight") }}{% endif %}
+    </div>
+
+    {% if not instructors %}
+      {{ empty_state("check_circle", "No instructors in this view", "There are no instructor records matching the selected filter.") }}
+    {% else %}
+      <div class="kd-stack kd-gap-3">
+        {% for i in instructors %}
+        <article class="kd-panel kd-row kd-between">
+          <div class="kd-stack kd-gap-1">
+            <div class="kd-row kd-gap-2">
+              <h3 class="heading-3">{{ i.full_name }}</h3>
+              {% if i.approval_status == "APPROVED" %}
+                {{ badge("Approved", "success") }}
+              {% elif i.approval_status == "REJECTED" %}
+                {{ badge("Rejected", "danger") }}
+              {% else %}
+                {{ badge("Pending", "highlight") }}
+              {% endif %}
+              {% if i.is_verified %}
+                {{ badge("E-mail verified", "brand") }}
+              {% else %}
+                {{ badge("Unverified") }}
+              {% endif %}
+            </div>
+            <p class="body-sm kd-muted">
+              {{ i.email }} · Registered {{ i.registered_at|full_date }}
+              {% if i.reviewed_by %} · Reviewed by {{ i.reviewed_by }}{% endif %}
+            </p>
+          </div>
+          <div class="kd-actions">
+            {% if i.approval_status != "APPROVED" %}
+            <form method="post" action="{{ url_for('admin.decide_instructor', instructor_id=i.instructor_id, status=status) }}">
+              <input type="hidden" name="decision" value="APPROVED">
+              <button class="kd-btn kd-btn--primary kd-btn--sm" type="submit">Approve</button>
+            </form>
+            {% endif %}
+            {% if i.approval_status != "REJECTED" %}
+            <form method="post" action="{{ url_for('admin.decide_instructor', instructor_id=i.instructor_id, status=status) }}">
+              <input type="hidden" name="decision" value="REJECTED">
+              <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit">Reject</button>
+            </form>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="kd-stack kd-gap-3">
+    <div class="kd-row kd-gap-2">
+      <h2 class="heading-2">Workshops</h2>
+      {% if pending_workshops %}{{ badge(pending_workshops ~ " pending", "highlight") }}{% endif %}
+    </div>
+
+    {% if not workshops %}
+      {{ empty_state("check_circle", "No workshops in this view", "There are no workshop records matching the selected filter.") }}
+    {% else %}
+      <div class="kd-stack kd-gap-3">
+        {% for w in workshops %}
+        <article class="kd-panel kd-row kd-between">
+          <div class="kd-row kd-gap-3">
+            {{ tile(w.category, "mini") }}
+            <div class="kd-stack kd-gap-1">
+              <div class="kd-row kd-gap-2">
+                <h3 class="heading-3">{{ w.title }}</h3>
+                {% if w.approval_status == "APPROVED" %}
+                  {{ badge("Approved", "success") }}
+                {% elif w.approval_status == "REJECTED" %}
+                  {{ badge("Rejected", "danger") }}
+                {% else %}
+                  {{ badge("Pending", "highlight") }}
+                {% endif %}
+              </div>
+              <p class="body-sm kd-muted">
+                {{ w.category }} · {{ w.price|lira }} · by {{ w.instructor_name }} ({{ w.instructor_status|lower }})
+                · Submitted {{ w.created_at|full_date }}
+                {% if w.reviewed_by %} · Reviewed by {{ w.reviewed_by }}{% endif %}
+              </p>
+              {% if w.description %}
+              <p class="body-sm">{{ w.description[:180] }}{% if w.description|length > 180 %}…{% endif %}</p>
+              {% endif %}
+            </div>
+          </div>
+          <div class="kd-actions">
+            {% if w.approval_status != "APPROVED" %}
+            <form method="post" action="{{ url_for('admin.decide_workshop', workshop_id=w.workshop_id, status=status) }}">
+              <input type="hidden" name="decision" value="APPROVED">
+              <button class="kd-btn kd-btn--primary kd-btn--sm" type="submit">Approve</button>
+            </form>
+            {% endif %}
+            {% if w.approval_status != "REJECTED" %}
+            <form method="post" action="{{ url_for('admin.decide_workshop', workshop_id=w.workshop_id, status=status) }}">
+              <input type="hidden" name="decision" value="REJECTED">
+              <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit">Reject</button>
+            </form>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

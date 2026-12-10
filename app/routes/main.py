@@ -3,6 +3,7 @@ import re
 from flask import Blueprint, abort, g, jsonify, render_template, request
 
 from app.db import query
+from app.routes.reviews import review_state
 
 bp = Blueprint("main", __name__)
 
@@ -72,13 +73,60 @@ WORKSHOP_SESSIONS_SQL = """
 """
 
 WORKSHOP_REVIEWS_SQL = """
-    SELECT st.full_name AS reviewer, r.rating, r.comment, DATE(r.reviewed_at) AS reviewed_on
+    SELECT r.student_id, st.full_name, r.rating, r.comment, r.reviewed_at
     FROM Reviews r
     JOIN Student st ON st.student_id = r.student_id
     WHERE r.workshop_id = %s
     ORDER BY r.reviewed_at DESC, r.student_id
 """
 
+
+# Q-02 (sql/queries/q02_keyword_search.sql): keyword search, optionally within a
+# category, best-rated first. Like the catalog query, it adds the next upcoming
+# session (start date, schedule, free seats) for the result rows.
+SEARCH_SQL = f"""
+    SELECT w.workshop_id,
+           w.title,
+           c.name                  AS category,
+           i.full_name             AS instructor,
+           w.price,
+           ROUND(AVG(r.rating), 2) AS avg_rating,
+           COUNT(r.rating)         AS review_count,
+           (SELECT MIN(s.start_date)
+            FROM WorkshopSession s
+            WHERE s.workshop_id = w.workshop_id
+              AND s.start_date >= CURRENT_DATE) AS next_run_start,
+           (SELECT s.schedule
+            FROM WorkshopSession s
+            WHERE s.workshop_id = w.workshop_id
+              AND s.start_date >= CURRENT_DATE
+            ORDER BY s.start_date, s.session_id
+            LIMIT 1) AS schedule,
+           (SELECT s.capacity - (SELECT COUNT(*) FROM EnrollsIn e
+                                 WHERE e.session_id = s.session_id AND e.status = 'ACTIVE')
+            FROM WorkshopSession s
+            WHERE s.workshop_id = w.workshop_id
+              AND s.start_date >= CURRENT_DATE
+            ORDER BY s.start_date, s.session_id
+            LIMIT 1) AS free_seats_next_run
+    FROM Workshop w
+    JOIN Category c     ON c.category_id = w.category_id
+    JOIN Instructor i   ON i.instructor_id = w.instructor_id
+    LEFT JOIN Reviews r ON r.workshop_id = w.workshop_id
+    WHERE {VISIBLE_WORKSHOP_SQL}
+      AND (w.title LIKE CONCAT('%%', %s, '%%')
+           OR w.description LIKE CONCAT('%%', %s, '%%'))
+      AND (%s IS NULL OR w.category_id = %s)
+    GROUP BY w.workshop_id, w.title, c.name, i.full_name, w.price
+    ORDER BY avg_rating IS NULL, avg_rating DESC, review_count DESC, w.title
+"""
+
+SEARCH_MAX_LENGTH = 100
+
+
+def like_escape(text):
+    """Make % and _ in the user's keyword match literally inside LIKE."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 def table_counts():
     tables = query(
@@ -131,6 +179,32 @@ def catalog():
     )
 
 
+@bp.get("/search")
+def search():
+    keyword = " ".join(request.args.get("q", "").split())
+    categories = query("SELECT category_id, name FROM Category ORDER BY name")
+    category_ids = {str(c["category_id"]): c["category_id"] for c in categories}
+    requested_id = request.args.get("category_id", "")
+    category_id = category_ids.get(requested_id)
+
+    error = None
+    if requested_id and category_id is None:
+        error = "Choose a valid category or search all categories."
+    elif len(keyword) > SEARCH_MAX_LENGTH:
+        error = f"Use at most {SEARCH_MAX_LENGTH} characters."
+    if error or not keyword:
+        return render_template(
+            "search.html", keyword=keyword, categories=categories, category_id=None,
+            results=[], error=error,
+        ), (400 if error else 200)
+
+    pattern = like_escape(keyword)
+    results = query(SEARCH_SQL, (pattern, pattern, category_id, category_id))
+    return render_template(
+        "search.html", keyword=keyword, categories=categories, category_id=category_id,
+        results=results, error=None,
+    )
+
 @bp.get("/workshops/<workshop_id>")
 def workshop_detail(workshop_id):
     if not re.fullmatch(r"[1-9][0-9]{0,9}", workshop_id):
@@ -146,7 +220,8 @@ def workshop_detail(workshop_id):
     sessions = query(WORKSHOP_SESSIONS_SQL, (student_id, workshop_id))
     reviews = query(WORKSHOP_REVIEWS_SQL, params)
     return render_template(
-        "workshop_detail.html", workshop=workshop, sessions=sessions, reviews=reviews
+        "workshop_detail.html", workshop=workshop, sessions=sessions, reviews=reviews,
+        workshop_id=int(workshop_id), review_state=review_state(int(workshop_id)),
     )
 
 

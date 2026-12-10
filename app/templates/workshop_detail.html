@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros/ui.html" import icon, rating, review %}
 {% block title %}{{ workshop.title }} | Hobby Workshop Marketplace{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('main.catalog') }}">Back to catalog</a></p>
@@ -61,20 +62,28 @@
 <p>No sessions listed.</p>
 {% endif %}
 
-<h2>Reviews</h2>
-{% if reviews %}
-<ul>
-  {% for review in reviews %}
-  <li>
-    <p><strong>{{ review.reviewer }}</strong> · {{ review.rating }} / 5 ·
-      <time datetime="{{ review.reviewed_on }}">{{ review.reviewed_on }}</time></p>
-    {% if review.comment %}
-    <p>{{ review.comment }}</p>
+<section class="kd-stack" id="reviews" aria-labelledby="reviews-title">
+  <div class="kd-row kd-between">
+    <h2 class="heading-2" id="reviews-title">Reviews</h2>
+    {% if review_state.can_write %}
+    <a class="kd-btn kd-btn--primary" href="{{ url_for('reviews.form', workshop_id=workshop_id) }}">{{ icon("edit") }}Write a review</a>
     {% endif %}
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<p>No reviews yet.</p>
-{% endif %}
+  </div>
+  {{ rating(workshop.avg_rating, workshop.review_count) }}
+  {% if review_state.own %}
+    {{ review(review_state.own, own=true,
+              edit_url=url_for('reviews.form', workshop_id=workshop_id),
+              delete_url=url_for('reviews.delete', workshop_id=workshop_id)) }}
+  {% elif review_state.is_student and not review_state.can_write %}
+    <p class="body-sm kd-muted">Enroll in a session to review this workshop.</p>
+  {% endif %}
+  {% set others = reviews | rejectattr("student_id", "equalto", current_user.id if review_state.is_student else none) | list %}
+  {% if others %}
+  <div class="kd-reviews">
+    {% for r in others %}{{ review(r) }}{% endfor %}
+  </div>
+  {% elif not review_state.own %}
+  <p class="kd-muted">No reviews yet.</p>
+  {% endif %}
+</section>
 {% endblock %}

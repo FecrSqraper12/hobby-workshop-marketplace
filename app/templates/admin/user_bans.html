@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, tabs, badge, empty_state, alert %}
+{% from "macros/forms.html" import field, textarea, segmented %}
+
+{% block title %}User bans · Admin{% endblock %}
+{% block description %}Ban student and instructor accounts and lift bans.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("Admin", "Ban accounts that break the rules, and lift bans.") }}
+  {{ tabs(admin_tabs, "Admin sections") }}
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="ban-title">
+    <h2 class="heading-2" id="ban-title">Ban an account</h2>
+    {% if errors %}{{ alert(errors.account_type or "Please fix the fields marked below.", "danger") }}{% endif %}
+    <form class="kd-panel kd-stack" method="post" action="{{ url_for('admin.ban_user') }}" novalidate>
+      {{ segmented("account_type", "Account type", account_types, selected=values.account_type) }}
+      {{ field("email", "E-mail address", values.email, type="email", errors=errors, required=true,
+               attrs={"autocomplete": "off", "maxlength": 255}) }}
+      {{ textarea("reason", "Reason", values.reason, errors=errors, required=true, maxlength=reason_max,
+                  placeholder="For example: Harassing other participants.",
+                  hint="Up to %d characters. Kept in the moderation log."|format(reason_max)) }}
+      <div class="kd-actions">
+        <button class="kd-btn kd-btn--danger" type="submit">Ban account</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="active-title">
+    <div class="kd-row kd-gap-2">
+      <h2 class="heading-2" id="active-title">Active bans</h2>
+      {{ badge(active_bans|length ~ " active", "danger" if active_bans else none) }}
+    </div>
+    {% if active_bans %}
+    <div class="kd-table-wrap" role="region" aria-labelledby="active-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">User</th>
+            <th scope="col">Type</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Banned</th>
+            <th scope="col">By</th>
+            <th scope="col"><span class="kd-visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in active_bans %}
+          <tr>
+            <th scope="row"><span class="kd-stack kd-gap-0"><span>{{ b.banned_user }}</span><span class="body-sm kd-muted">{{ b.email }}</span></span></th>
+            <td>{{ b.account_type }}</td>
+            <td>{{ b.reason }}</td>
+            <td>{{ b.banned_at|full_date }}</td>
+            <td>{{ b.banned_by }}</td>
+            <td>
+              <div class="kd-actions">
+                <form method="post" action="{{ url_for('admin.lift_user_ban', user_ban_id=b.user_ban_id) }}">
+                  <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit" aria-label="Lift the ban on {{ b.banned_user }}">Lift ban</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state("check_circle", "No active bans", "Every student and instructor can log in.") }}
+    {% endif %}
+  </section>
+
+  {% if lifted_bans %}
+  <section class="kd-stack kd-gap-3" aria-labelledby="lifted-title">
+    <h2 class="heading-2" id="lifted-title">Recently lifted</h2>
+    <div class="kd-table-wrap" role="region" aria-labelledby="lifted-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">User</th>
+            <th scope="col">Type</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Banned</th>
+            <th scope="col">Lifted</th>
+            <th scope="col">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in lifted_bans %}
+          <tr>
+            <th scope="row">{{ b.banned_user }}</th>
+            <td>{{ b.account_type }}</td>
+            <td>{{ b.reason }}</td>
+            <td>{{ b.banned_at|full_date }}</td>
+            <td>{{ b.lifted_at|full_date }}</td>
+            <td>{{ b.lifted_by }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
