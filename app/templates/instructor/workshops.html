@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, badge, empty_state, icon, tile %}
+
+{% block title %}My workshops{% endblock %}
+{% block description %}Manage your workshops and schedule sessions.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("My workshops", "Choose a workshop to manage its upcoming and past sessions.") }}
+
+  {% if not workshops %}
+    {{ empty_state("calendar_month", "No workshops yet", "Once you have workshops, you can schedule and manage their sessions here.") }}
+  {% else %}
+    <div class="kd-stack kd-gap-3">
+      {% for w in workshops %}
+      <article class="kd-panel kd-row kd-between">
+        <div class="kd-row kd-gap-3">
+          {{ tile(w.category, "mini") }}
+          <div class="kd-stack kd-gap-1">
+            <div class="kd-row kd-gap-2">
+              <h2 class="heading-3">{{ w.title }}</h2>
+              {% if w.approval_status == "APPROVED" %}
+                {{ badge("Approved", "success") }}
+              {% elif w.approval_status == "REJECTED" %}
+                {{ badge("Rejected", "danger") }}
+              {% else %}
+                {{ badge("Pending approval", "highlight") }}
+              {% endif %}
+              {% if w.is_published %}{{ badge("Published", "brand") }}{% else %}{{ badge("Draft") }}{% endif %}
+            </div>
+            <p class="body-sm kd-muted">
+              {{ w.category }} · {{ w.price|lira }} · {{ w.session_count }} session{{ '' if w.session_count == 1 else 's' }}
+            </p>
+          </div>
+        </div>
+        <div class="kd-actions">
+          <a class="kd-btn kd-btn--primary" href="{{ url_for('instructor.sessions', workshop_id=w.workshop_id) }}">
+            {{ icon("calendar_month") }}Manage sessions
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

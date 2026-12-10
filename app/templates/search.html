@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, result_row, empty_state, alert %}
+
+{% block title %}{% if keyword %}“{{ keyword }}”: search{% else %}Search workshops{% endif %}{% endblock %}
+{% block description %}Search Kindling workshops by keyword, best-rated first.{% endblock %}
+
+{% block content %}
+{% if keyword and not error %}
+  {{ page_title("Results for “%s”"|format(keyword),
+                ("%d workshop%s, best-rated first"|format(results|length, "" if results|length == 1 else "s")) if results else none) }}
+{% else %}
+  {{ page_title("Search workshops", "Type a word from a workshop's title or description in the search box above.") }}
+{% endif %}
+
+{% if error %}
+  {{ alert(error, "danger") }}
+{% elif keyword %}
+  <nav class="kd-chips" aria-label="Filter by category">
+    <a class="kd-chip" href="{{ url_for('main.search', q=keyword) }}"{% if category_id is none %} aria-current="true"{% endif %}>All categories</a>
+    {% for c in categories %}
+    <a class="kd-chip" href="{{ url_for('main.search', q=keyword, category_id=c.category_id) }}"{% if c.category_id == category_id %} aria-current="true"{% endif %}>{{ c.name }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if results %}
+  <div class="kd-results">
+    {% for w in results %}
+      {{ result_row(w, url_for('main.workshop_detail', workshop_id=w.workshop_id)) }}
+    {% endfor %}
+  </div>
+  {% else %}
+    {{ empty_state("search_off", "No workshops match “%s”"|format(keyword),
+                   "Check the spelling, try a shorter word or search all categories.",
+                   url_for('main.catalog'), "Browse all workshops") }}
+  {% endif %}
+{% endif %}
+{% endblock %}
