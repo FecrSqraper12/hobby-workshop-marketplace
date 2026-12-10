@@ -82,7 +82,8 @@ def build_links(items, active=None):
     for key, label, endpoint in items:
         href = safe_url(endpoint)
         if href:
-            current = key == active or request.endpoint == endpoint
+            # Same endpoint, or the same URL (a POST that re-renders the page, e.g. a form error).
+            current = key == active or request.endpoint == endpoint or request.path == href
             links.append({"key": key, "label": label, "href": href, "current": current})
     return links
 
@@ -164,7 +165,8 @@ def init_app(app):
         role = user.get("role") if user else None
         return {
             "current_user": user,
-            "nav_links": build_links(NAV_LINKS.get(role, NAV_LINKS[None])),
+            "nav_links": build_links(NAV_LINKS.get(role, NAV_LINKS[None]),
+                                     active="admin" if request.blueprint == "admin" else None),
             "admin_tabs": build_links(ADMIN_TABS),
             "icon_font_url": icon_font_url(),
         }
