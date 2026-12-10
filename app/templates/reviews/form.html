@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+{% from "macros/forms.html" import select, textarea %}
+{% set detail_url = url_for('main.workshop_detail', workshop_id=workshop.workshop_id) %}
+
+{% block title %}{{ "Edit your review" if own else "Write a review" }}{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  <nav class="kd-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ detail_url }}">{{ workshop.title }}</a>
+  </nav>
+
+  {{ page_title("Edit your review" if own else "Write a review",
+                "Tell other students what %s was like."|format(workshop.title)) }}
+
+  {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
+
+  <form class="kd-panel kd-stack" method="post" action="{{ url_for('reviews.form', workshop_id=workshop.workshop_id) }}" novalidate>
+    {{ select("rating", "Rating", ratings, selected=values.rating, errors=errors,
+              placeholder="Choose a rating", required=true) }}
+    {{ textarea("comment", "Comment (optional)", values.comment, errors=errors, maxlength=2000,
+                placeholder="What did you make? How was the instructor?",
+                hint="Up to 2000 characters. Shown with your name on the workshop page.") }}
+    <div class="kd-actions">
+      <button class="kd-btn kd-btn--primary" type="submit">{{ "Save changes" if own else "Post review" }}</button>
+      <a class="kd-btn kd-btn--ghost" href="{{ detail_url }}#reviews">Cancel</a>
+    </div>
+  </form>
+
+  {% if own %}
+  <form method="post" action="{{ url_for('reviews.delete', workshop_id=workshop.workshop_id) }}">
+    <button class="kd-btn kd-btn--danger-outline" type="submit">Delete review</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
