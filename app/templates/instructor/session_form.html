@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+{% from "macros/forms.html" import field %}
+
+{% set is_edit = session_obj is not none %}
+{% block title %}{{ "Edit session" if is_edit else "Add session" }} · {{ workshop.title }}{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title(
+      "Edit session" if is_edit else "Add session",
+      workshop.title
+  ) }}
+
+  {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
+
+  <form class="kd-panel kd-panel--lg kd-stack" method="post" novalidate>
+    <div class="kd-form-grid">
+      {{ field("start_date", "Start date", form.get("start_date", ""), type="date", errors=errors, required=true) }}
+      {{ field("end_date", "End date", form.get("end_date", ""), type="date", errors=errors, required=true) }}
+    </div>
+    {{ field("schedule", "Schedule", form.get("schedule", ""), errors=errors, required=true,
+             hint="For example: Saturdays 10:00–12:00",
+             attrs={"maxlength": 100}) }}
+    {{ field("venue", "Venue", form.get("venue", ""), errors=errors, required=true,
+             hint="Studio address or neighborhood",
+             attrs={"maxlength": 200}) }}
+    {{ field("capacity", "Capacity (seats)", form.get("capacity", ""), type="number", errors=errors, required=true,
+             hint=("Currently " ~ session_obj.active_enrolled ~ " active enrollment(s).") if is_edit else "Maximum number of students for this run.",
+             attrs={"min": session_obj.active_enrolled if is_edit and session_obj.active_enrolled > 1 else 1, "step": 1}) }}
+    <div class="kd-actions">
+      <button class="kd-btn kd-btn--primary" type="submit">{{ "Save changes" if is_edit else "Create session" }}</button>
+      <a class="kd-btn kd-btn--secondary" href="{{ url_for('instructor.sessions', workshop_id=workshop.workshop_id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
