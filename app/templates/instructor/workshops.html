@@ -1,19 +1,26 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import page_title, badge, empty_state, icon, tile %}
+{% from "macros/ui.html" import page_title, alert, badge, empty_state, icon, tile %}
 
 {% block title %}My workshops{% endblock %}
-{% block description %}Manage your workshops and schedule sessions.{% endblock %}
+{% block description %}Create and manage your workshops and their sessions.{% endblock %}
 
 {% block content %}
 <div class="kd-stack kd-gap-6">
-  {{ page_title("My workshops", "Choose a workshop to manage its upcoming and past sessions.") }}
+  {% call page_title("My workshops", "Create workshops, publish them once approved, and schedule their sessions.") %}
+    <a class="kd-btn kd-btn--primary" href="{{ url_for('instructor.create_workshop') }}">{{ icon("add") }}New workshop</a>
+  {% endcall %}
+
+  {% if current_user.approval_status != "APPROVED" %}
+    {{ alert("Your instructor account is waiting for admin approval. You can create workshops now and publish them once you are approved.", "info") }}
+  {% endif %}
 
   {% if not workshops %}
-    {{ empty_state("calendar_month", "No workshops yet", "Once you have workshops, you can schedule and manage their sessions here.") }}
+    {{ empty_state("storefront", "No workshops yet", "Create your first workshop to start teaching.",
+                   url_for('instructor.create_workshop'), "New workshop") }}
   {% else %}
     <div class="kd-stack kd-gap-3">
       {% for w in workshops %}
-      <article class="kd-panel kd-row kd-between">
+      <article class="kd-panel kd-stack kd-gap-3">
         <div class="kd-row kd-gap-3">
           {{ tile(w.category, "mini") }}
           <div class="kd-stack kd-gap-1">
@@ -34,9 +41,28 @@
           </div>
         </div>
         <div class="kd-actions">
-          <a class="kd-btn kd-btn--primary" href="{{ url_for('instructor.sessions', workshop_id=w.workshop_id) }}">
+          <a class="kd-btn kd-btn--primary kd-btn--sm" href="{{ url_for('instructor.sessions', workshop_id=w.workshop_id) }}">
             {{ icon("calendar_month") }}Manage sessions
           </a>
+          <a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ url_for('instructor.edit_workshop', workshop_id=w.workshop_id) }}">
+            {{ icon("edit") }}Edit
+          </a>
+          {% if w.is_published %}
+          <form method="post" action="{{ url_for('instructor.publish_workshop', workshop_id=w.workshop_id) }}">
+            <input type="hidden" name="publish" value="0">
+            <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit">Unpublish</button>
+          </form>
+          {% else %}
+            {% if w.approval_status == "APPROVED" %}
+            <form method="post" action="{{ url_for('instructor.publish_workshop', workshop_id=w.workshop_id) }}">
+              <input type="hidden" name="publish" value="1">
+              <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit">{{ icon("check") }}Publish</button>
+            </form>
+            {% endif %}
+          <form method="post" action="{{ url_for('instructor.delete_workshop', workshop_id=w.workshop_id) }}">
+            <button class="kd-btn kd-btn--danger-outline kd-btn--sm" type="submit">{{ icon("delete") }}Delete</button>
+          </form>
+          {% endif %}
         </div>
       </article>
       {% endfor %}
