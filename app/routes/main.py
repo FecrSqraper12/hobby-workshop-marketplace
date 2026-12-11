@@ -1,6 +1,6 @@
 import re
 
-from flask import Blueprint, abort, jsonify, render_template, request
+from flask import Blueprint, abort, g, jsonify, render_template, request
 
 from app.db import query
 from app.routes.reviews import review_state
@@ -60,10 +60,14 @@ WORKSHOP_DETAIL_SQL = f"""
 """
 
 WORKSHOP_SESSIONS_SQL = """
-    SELECT s.start_date, s.end_date, s.schedule, s.venue, s.capacity,
+    SELECT s.session_id, s.start_date, s.end_date, s.schedule, s.venue, s.capacity,
+           (st.student_id IS NOT NULL AND existing.student_id IS NULL
+            AND s.end_date >= CURRENT_DATE) AS can_enroll,
            s.capacity - (SELECT COUNT(*) FROM EnrollsIn e
                          WHERE e.session_id = s.session_id AND e.status = 'ACTIVE') AS free_seats
     FROM WorkshopSession s
+    LEFT JOIN Student st ON st.student_id = %s AND st.is_verified = TRUE
+    LEFT JOIN EnrollsIn existing ON existing.student_id = st.student_id AND existing.session_id = s.session_id
     WHERE s.workshop_id = %s
     ORDER BY s.start_date, s.session_id
 """
@@ -206,12 +210,14 @@ def workshop_detail(workshop_id):
     if not re.fullmatch(r"[1-9][0-9]{0,9}", workshop_id):
         abort(404)
 
-    params = (int(workshop_id),)
+    workshop_id = int(workshop_id)
+    params = (workshop_id,)
     workshop = query(WORKSHOP_DETAIL_SQL, params, one=True)
     if workshop is None:
         abort(404)
 
-    sessions = query(WORKSHOP_SESSIONS_SQL, params)
+    student_id = g.user["id"] if g.user and g.user["role"] == "student" else None
+    sessions = query(WORKSHOP_SESSIONS_SQL, (student_id, workshop_id))
     reviews = query(WORKSHOP_REVIEWS_SQL, params)
     return render_template(
         "workshop_detail.html", workshop=workshop, sessions=sessions, reviews=reviews,

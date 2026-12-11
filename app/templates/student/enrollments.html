@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import badge, empty_state, page_title %}
+
+{% block title %}My enrollments{% endblock %}
+{% block description %}View your workshop enrollments and recorded payment details.{% endblock %}
+{% block content %}
+{{ page_title("My enrollments") }}
+{% if rows %}
+<div class="kd-table-wrap" role="region" aria-label="Enrollment history" tabindex="0">
+  <table class="kd-table">
+    <thead>
+      <tr>
+        <th scope="col">Workshop</th>
+        <th scope="col">Session dates</th>
+        <th scope="col">Recorded amount</th>
+        <th scope="col">Payment method</th>
+        <th scope="col">Enrolled</th>
+        <th scope="col">Status</th>
+        <th scope="col">Dropped out</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <th scope="row">{{ row.title }}</th>
+        <td>{{ date_range(row.start_date, row.end_date) }}</td>
+        <td class="kd-num">{{ '₺{:,.2f}'.format(row.amount_paid) }}</td>
+        <td>{{ payment_methods[row.payment_method] }}</td>
+        <td>{{ row.enrolled_at | full_date }}</td>
+        <td>
+          {% if row.status == "ACTIVE" %}
+            {{ badge("Active", "success") }}
+          {% else %}
+            {{ badge("Dropped") }}
+          {% endif %}
+        </td>
+        <td>{{ row.dropped_at | full_date if row.dropped_at else '—' }}</td>
+        <td>
+          {% if row.can_drop %}
+          <form method="post" action="{{ url_for('student.drop_enrollment', session_id=row.session_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="kd-btn kd-btn--danger-outline kd-btn--sm">Drop out</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  {{ empty_state("event_repeat", "No enrollments yet", "Browse workshops to find a session.",
+                 url_for('main.catalog'), "Browse workshops") }}
+{% endif %}
+{% endblock %}

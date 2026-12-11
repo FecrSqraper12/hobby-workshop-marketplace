@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 import mysql.connector
 from flask import current_app, g
 
@@ -58,6 +60,23 @@ def execute(sql, params=()):
         raise
     finally:
         cur.close()
+
+
+@contextmanager
+def transaction():
+    """Run a request's multi-statement write atomically."""
+    db = get_db()
+    if db.in_transaction:
+        # Authentication may have opened a read transaction before the view runs.
+        db.rollback()
+    db.start_transaction(isolation_level="READ COMMITTED")
+    try:
+        with db.cursor(dictionary=True, buffered=True) as cur:
+            yield cur
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
 
 def init_app(app):

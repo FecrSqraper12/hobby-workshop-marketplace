@@ -26,5 +26,7 @@ def create_app(config=Config):
     app.register_blueprint(admin_bp)
     from app.routes.instructor import bp as instructor_bp
     app.register_blueprint(instructor_bp)
+    from app.routes.student import bp as student_bp
+    app.register_blueprint(student_bp)
 
     return app
