@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, tabs, badge, empty_state, icon %}
+
+{% block title %}Moderation log · Admin{% endblock %}
+{% block description %}Every user and workshop ban, active or lifted, with the admins who issued and lifted it.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("Admin", "Every ban on an account or a workshop, with who issued it and who lifted it.") }}
+  {{ tabs(admin_tabs, "Admin sections") }}
+
+  <div class="kd-stats" aria-label="Ban totals">
+    <div class="kd-stat">{{ icon("block") }}<span><strong>{{ totals.active_bans }} active</strong>Bans that are still in force</span></div>
+    <div class="kd-stat">{{ icon("person") }}<span><strong>{{ totals.user_bans }} user bans</strong>On student and instructor accounts</span></div>
+    <div class="kd-stat">{{ icon("storefront") }}<span><strong>{{ totals.workshop_bans }} workshop bans</strong>On workshops hidden from the catalog</span></div>
+  </div>
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="log-title">
+    <div class="kd-row kd-gap-2">
+      <h2 class="heading-2" id="log-title">Ban history</h2>
+      {{ badge(entries|length ~ (" ban" if entries|length == 1 else " bans")) }}
+    </div>
+
+    <nav class="kd-actions" aria-label="Filter by status">
+      {% for key, label in status_filters %}
+      <a class="kd-btn kd-btn--sm {{ 'kd-btn--primary' if status == key else 'kd-btn--secondary' }}"
+         href="{{ url_for('admin.moderation_log', status=key, type=ban_type) }}"
+         {%- if status == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <nav class="kd-actions" aria-label="Filter by ban type">
+      {% for key, label in type_filters %}
+      <a class="kd-btn kd-btn--sm {{ 'kd-btn--primary' if ban_type == key else 'kd-btn--secondary' }}"
+         href="{{ url_for('admin.moderation_log', status=status, type=key) }}"
+         {%- if ban_type == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if entries %}
+    <div class="kd-table-wrap" role="region" aria-labelledby="log-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">Banned</th>
+            <th scope="col">Type</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Status</th>
+            <th scope="col">Banned on</th>
+            <th scope="col">By</th>
+            <th scope="col">Lifted on</th>
+            <th scope="col">Lifted by</th>
+            <th scope="col">Days</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in entries %}
+          <tr>
+            <th scope="row">{{ e.target_name }}</th>
+            <td>{{ e.target_type }}</td>
+            <td>{{ e.reason }}</td>
+            <td>{% if e.status == "ACTIVE" %}{{ badge("Active", "danger") }}{% else %}{{ badge("Lifted", "success") }}{% endif %}</td>
+            <td>{{ e.banned_at|full_date }}</td>
+            <td>{{ e.banned_by }}</td>
+            <td>{{ e.lifted_at|full_date if e.lifted_at else "–" }}</td>
+            <td>{{ e.lifted_by or "–" }}</td>
+            <td>{{ e.days_banned }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state("check_circle", "No bans in this view", "No user or workshop ban matches the selected filters.",
+                     url_for('admin.moderation_log'), "Show all bans") }}
+    {% endif %}
+  </section>
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="admins-title">
+    <h2 class="heading-2" id="admins-title">Activity per admin</h2>
+    <div class="kd-table-wrap" role="region" aria-labelledby="admins-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">Admin</th>
+            <th scope="col">Bans issued</th>
+            <th scope="col">Bans lifted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in admin_summary %}
+          <tr>
+            <th scope="row">{{ a.full_name }}</th>
+            <td>{{ a.bans_issued }}</td>
+            <td>{{ a.bans_lifted }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
