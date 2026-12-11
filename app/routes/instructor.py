@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from mysql.connector import IntegrityError
@@ -12,8 +13,8 @@ bp = Blueprint("instructor", __name__, url_prefix="/instructor")
 def _get_owned_workshop(workshop_id):
     workshop = query(
         """
-        SELECT w.workshop_id, w.instructor_id, w.title, w.price, w.is_published,
-               w.approval_status, c.name AS category
+        SELECT w.workshop_id, w.instructor_id, w.title, w.description, w.category_id,
+               w.price, w.is_published, w.approval_status, c.name AS category
         FROM Workshop w
         JOIN Category c ON c.category_id = w.category_id
         WHERE w.workshop_id = %s
@@ -112,6 +113,67 @@ def _validate_session_form(form, min_capacity=1):
         "capacity": capacity,
     }
     return cleaned, errors
+
+
+MAX_PRICE = Decimal("99999999.99")
+
+
+def _category_options():
+    rows = query("SELECT category_id, name FROM Category ORDER BY name")
+    return [(r["category_id"], r["name"]) for r in rows]
+
+
+def _validate_workshop_form(form):
+    title = form.get("title", "").strip()
+    description = form.get("description", "").strip()
+    category_raw = form.get("category_id", "").strip()
+    price_raw = form.get("price", "").strip()
+
+    errors = {}
+    if not title:
+        errors["title"] = "Enter a title."
+    elif len(title) > 150:
+        errors["title"] = "Use at most 150 characters."
+
+    if len(description) > 2000:
+        errors["description"] = "Use at most 2000 characters."
+
+    category_id = int(category_raw) if category_raw.isdigit() else None
+    if category_id is None or not query(
+        "SELECT 1 FROM Category WHERE category_id = %s", (category_id,), one=True
+    ):
+        errors["category_id"] = "Choose a category."
+
+    price = None
+    try:
+        price = Decimal(price_raw)
+    except InvalidOperation:
+        errors["price"] = "Enter a price, e.g. 750 or 750.50."
+    else:
+        if not price.is_finite() or price < 0:
+            errors["price"] = "Enter a price of 0 or more."
+        elif price > MAX_PRICE:
+            errors["price"] = "Enter a price below 100,000,000."
+        elif price != price.quantize(Decimal("0.01")):
+            errors["price"] = "Use at most two decimal places."
+
+    cleaned = {
+        "title": title,
+        "description": description or None,
+        "category_id": category_id,
+        "price": price,
+    }
+    return cleaned, errors
+
+
+def _render_workshop_form(workshop, form, errors, status=200):
+    return render_template(
+        "instructor/workshop_form.html",
+        workshop=workshop,
+        category_options=_category_options(),
+        form=form,
+        errors=errors,
+    ), status
 
 
 @bp.get("/workshops")
@@ -272,3 +334,122 @@ def delete_session(workshop_id, session_id):
 
     flash("Session deleted.", "info")
     return redirect(url_for("instructor.sessions", workshop_id=workshop_id))
+
+
+@bp.route("/workshops/new", methods=["GET", "POST"])
+@role_required("instructor")
+def create_workshop():
+    if request.method == "GET":
+        return _render_workshop_form(None, {}, {})
+
+    cleaned, errors = _validate_workshop_form(request.form)
+    if errors:
+        return _render_workshop_form(None, request.form, errors, 400)
+
+    execute(
+        """
+        INSERT INTO Workshop (instructor_id, category_id, title, description, price)
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        (g.user["id"], cleaned["category_id"], cleaned["title"], cleaned["description"], cleaned["price"]),
+    )
+    flash("Workshop created. An admin must approve it before you can publish it.", "success")
+    return redirect(url_for("instructor.workshops"))
+
+
+@bp.route("/workshops/<int:workshop_id>/edit", methods=["GET", "POST"])
+@role_required("instructor")
+def edit_workshop(workshop_id):
+    workshop = _get_owned_workshop(workshop_id)
+
+    if request.method == "GET":
+        form = {
+            "title": workshop["title"],
+            "description": workshop["description"] or "",
+            "category_id": workshop["category_id"],
+            "price": workshop["price"],
+        }
+        return _render_workshop_form(workshop, form, {})
+
+    cleaned, errors = _validate_workshop_form(request.form)
+    if errors:
+        return _render_workshop_form(workshop, request.form, errors, 400)
+
+    execute(
+        """
+        UPDATE Workshop
+        SET title = %s, description = %s, category_id = %s, price = %s,
+            approval_admin_id = IF(approval_status = 'REJECTED', NULL, approval_admin_id),
+            approval_status = IF(approval_status = 'REJECTED', 'PENDING', approval_status)
+        WHERE workshop_id = %s AND instructor_id = %s
+        """,
+        (cleaned["title"], cleaned["description"], cleaned["category_id"], cleaned["price"],
+         workshop_id, g.user["id"]),
+    )
+    if workshop["approval_status"] == "REJECTED":
+        flash("Workshop updated and sent back for admin approval.", "success")
+    else:
+        flash("Workshop updated.", "success")
+    return redirect(url_for("instructor.workshops"))
+
+
+@bp.post("/workshops/<int:workshop_id>/publish")
+@role_required("instructor")
+def publish_workshop(workshop_id):
+    workshop = _get_owned_workshop(workshop_id)
+    publish = request.form.get("publish") == "1"
+
+    if publish:
+        if g.user.get("approval_status") != "APPROVED":
+            flash("An admin must approve your instructor account before you can publish workshops.", "error")
+            return redirect(url_for("instructor.workshops"))
+        if workshop["approval_status"] != "APPROVED":
+            flash("An admin must approve this workshop before you can publish it.", "error")
+            return redirect(url_for("instructor.workshops"))
+
+    execute(
+        "UPDATE Workshop SET is_published = %s WHERE workshop_id = %s AND instructor_id = %s",
+        (publish, workshop_id, g.user["id"]),
+    )
+    if publish:
+        flash(f"'{workshop['title']}' is now published.", "success")
+    else:
+        flash(f"'{workshop['title']}' is unpublished. Existing enrollments stay.", "info")
+    return redirect(url_for("instructor.workshops"))
+
+
+@bp.post("/workshops/<int:workshop_id>/delete")
+@role_required("instructor")
+def delete_workshop(workshop_id):
+    workshop = _get_owned_workshop(workshop_id)
+
+    if workshop["is_published"]:
+        flash("Unpublish the workshop before deleting it.", "error")
+        return redirect(url_for("instructor.workshops"))
+
+    has_enrollments = query(
+        """
+        SELECT 1
+        FROM WorkshopSession s
+        JOIN EnrollsIn e ON e.session_id = s.session_id
+        WHERE s.workshop_id = %s
+        LIMIT 1
+        """,
+        (workshop_id,),
+        one=True,
+    )
+    if has_enrollments:
+        flash("This workshop cannot be deleted because students have enrolled in its sessions.", "error")
+        return redirect(url_for("instructor.workshops"))
+
+    try:
+        execute(
+            "DELETE FROM Workshop WHERE workshop_id = %s AND instructor_id = %s AND is_published = FALSE",
+            (workshop_id, g.user["id"]),
+        )
+    except IntegrityError:
+        flash("This workshop cannot be deleted because it has moderation records.", "error")
+        return redirect(url_for("instructor.workshops"))
+
+    flash(f"'{workshop['title']}' was deleted.", "info")
+    return redirect(url_for("instructor.workshops"))
