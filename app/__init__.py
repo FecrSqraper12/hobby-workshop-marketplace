@@ -27,6 +27,7 @@ def create_app(config=Config):
     from app.routes.instructor import bp as instructor_bp
     app.register_blueprint(instructor_bp)
     from app.routes.student import bp as student_bp
+    from app.routes import wishlist  # noqa: F401  (adds the wishlist pages to student_bp)
     app.register_blueprint(student_bp)
 
     return app
