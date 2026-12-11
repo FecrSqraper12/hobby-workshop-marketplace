@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, workshop_card, empty_state %}
+
+{% block title %}My wishlist{% endblock %}
+{% block description %}Workshops you saved for later.{% endblock %}
+
+{% block content %}
+{{ page_title("My wishlist", "Workshops you saved for later") }}
+<nav class="kd-chips" aria-label="Wishlist filter">
+  <a class="kd-chip" href="{{ url_for('student.wishlist') }}"{% if not only_open %} aria-current="true"{% endif %}>All saved</a>
+  <a class="kd-chip" href="{{ url_for('student.wishlist', open=1) }}"{% if only_open %} aria-current="true"{% endif %}>Open for enrollment</a>
+</nav>
+{% if rows %}
+  <div class="kd-grid">
+    {% for w in rows %}
+      {{ workshop_card(w, url_for('main.workshop_detail', workshop_id=w.workshop_id),
+                       remove_url=url_for('student.wishlist_remove', workshop_id=w.workshop_id)) }}
+    {% endfor %}
+  </div>
+{% elif only_open %}
+  {{ empty_state("search_off", "Nothing open right now",
+                 "None of your saved workshops has a session with free seats at the moment.",
+                 url_for('student.wishlist'), "Show all saved") }}
+{% else %}
+  {{ empty_state("favorite", "Nothing saved yet", "Save a workshop from its page to keep it here.",
+                 url_for('main.catalog'), "Browse workshops") }}
+{% endif %}
+{% endblock %}

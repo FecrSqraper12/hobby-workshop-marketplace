@@ -219,9 +219,15 @@ def workshop_detail(workshop_id):
     student_id = g.user["id"] if g.user and g.user["role"] == "student" else None
     sessions = query(WORKSHOP_SESSIONS_SQL, (student_id, workshop_id))
     reviews = query(WORKSHOP_REVIEWS_SQL, params)
+    in_wishlist = student_id is not None and query(
+        "SELECT 1 FROM Wishlists WHERE student_id = %s AND workshop_id = %s",
+        (student_id, workshop_id),
+        one=True,
+    ) is not None
     return render_template(
         "workshop_detail.html", workshop=workshop, sessions=sessions, reviews=reviews,
         workshop_id=int(workshop_id), review_state=review_state(int(workshop_id)),
+        in_wishlist=in_wishlist,
     )
 
 

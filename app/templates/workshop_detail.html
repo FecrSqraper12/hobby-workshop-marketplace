@@ -4,6 +4,19 @@
 {% block content %}
 <p><a href="{{ url_for('main.catalog') }}">Back to catalog</a></p>
 <h1>{{ workshop.title }}</h1>
+{% if current_user and current_user.role == 'student' %}
+{% if in_wishlist %}
+<form method="post" action="{{ url_for('student.wishlist_remove', workshop_id=workshop_id) }}">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit">{{ icon("favorite", fill=true) }}Remove from wishlist</button>
+</form>
+{% else %}
+<form method="post" action="{{ url_for('student.wishlist_add', workshop_id=workshop_id) }}">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit">{{ icon("favorite") }}Add to wishlist</button>
+</form>
+{% endif %}
+{% endif %}
 <p>{{ workshop.description or 'No description available.' }}</p>
 <dl>
   <dt>Category</dt>
