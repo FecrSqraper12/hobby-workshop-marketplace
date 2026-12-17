@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert, icon %}
+{% from "macros/forms.html" import field, choice_cards %}
+
+{% block title %}Checkout · {{ summary.title }}{% endblock %}
+{% block description %}Pay for your seat in {{ summary.title }}.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("Checkout", "Pay for your seat to complete the enrollment.") }}
+
+  <div class="kd-split">
+    <form class="kd-stack kd-gap-6" method="post" action="{{ url_for('student.pay', session_id=summary.session_id) }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if errors %}{{ alert("Please fix the fields marked below. Card numbers and security codes are never kept, so enter them again.", "danger") }}{% endif %}
+
+      {{ choice_cards("payment_method", "Payment method", method_choices, selected=values.payment_method, errors=errors) }}
+
+      <div class="kd-panel">
+      <fieldset class="kd-fieldset">
+        <legend class="heading-3">Card details</legend>
+        <p class="body-sm kd-muted">Fill these in for a credit or debit card. They are only checked and are never stored.</p>
+        {{ field("card_holder", "Name on the card", values.card_holder, errors=errors,
+                 attrs={"autocomplete": "cc-name", "maxlength": 100}) }}
+        {{ field("card_number", "Card number", "", errors=errors, hint="13 to 19 digits; spaces are fine.",
+                 attrs={"autocomplete": "cc-number", "inputmode": "numeric", "maxlength": 23}) }}
+        <div class="kd-form-grid">
+          {{ field("card_expiry", "Expiry date (MM/YY)", values.card_expiry, errors=errors,
+                   attrs={"autocomplete": "cc-exp", "placeholder": "08/28", "maxlength": 7}) }}
+          {{ field("card_cvc", "Security code (CVC)", "", type="password", errors=errors,
+                   attrs={"autocomplete": "cc-csc", "inputmode": "numeric", "maxlength": 4}) }}
+        </div>
+      </fieldset>
+      </div>
+
+      <div class="kd-panel">
+      <fieldset class="kd-fieldset">
+        <legend class="heading-3">Bank transfer</legend>
+        <p class="body-sm kd-muted">For a bank transfer, send the amount to this account and quote your payment reference.</p>
+        <dl class="kd-stack kd-gap-1">
+          <div class="kd-meta-line"><dt>Bank:</dt><dd>{{ bank.bank }}</dd></div>
+          <div class="kd-meta-line"><dt>Account holder:</dt><dd>{{ bank.holder }}</dd></div>
+          <div class="kd-meta-line"><dt>IBAN:</dt><dd>{{ bank.iban }}</dd></div>
+          <div class="kd-meta-line"><dt>Reference:</dt><dd><strong>{{ reference }}</strong></dd></div>
+          <div class="kd-meta-line"><dt>Amount:</dt><dd><strong>{{ '₺{:,.2f}'.format(summary.price) }}</strong></dd></div>
+        </dl>
+        <label class="kd-choice">
+          <input type="checkbox" name="transfer_confirmed" value="yes"{% if errors.transfer_confirmed %} aria-invalid="true" aria-describedby="transfer_confirmed-error"{% endif %}>
+          <span>I have sent the transfer with the payment reference above.</span>
+        </label>
+        {% if errors.transfer_confirmed %}<span class="kd-error" id="transfer_confirmed-error">{{ icon("error") }}{{ errors.transfer_confirmed }}</span>{% endif %}
+      </fieldset>
+      </div>
+
+      <div class="kd-actions">
+        <button class="kd-btn kd-btn--primary" type="submit">Pay {{ '₺{:,.2f}'.format(summary.price) }} and enroll</button>
+        <a class="kd-btn kd-btn--ghost" href="{{ url_for('main.workshop_detail', workshop_id=summary.workshop_id) }}">Back to workshop</a>
+      </div>
+    </form>
+
+    <aside class="kd-panel kd-panel--raised" aria-labelledby="summary-title">
+      <h2 class="heading-3" id="summary-title">Order summary</h2>
+      <p class="kd-price">{{ summary.title }}</p>
+      <div class="kd-stack kd-gap-1">
+        <span class="kd-meta-line">{{ icon("person") }}{{ summary.instructor }} · {{ summary.category }}</span>
+        <span class="kd-meta-line">{{ icon("calendar_month") }}{{ date_range(summary.start_date, summary.end_date) }}</span>
+        <span class="kd-meta-line">{{ icon("schedule") }}{{ summary.schedule }}</span>
+        <span class="kd-meta-line">{{ icon("location_on") }}{{ summary.venue }}</span>
+        <span class="kd-meta-line">{{ icon("group") }}{{ seats_left }} {{ "seat" if seats_left == 1 else "seats" }} left</span>
+      </div>
+      <div class="kd-row kd-between">
+        <span>Total</span>
+        <span class="kd-price">{{ '₺{:,.2f}'.format(summary.price) }}</span>
+      </div>
+      <p class="body-sm kd-muted">One payment covers the whole session run. Dropping out later is not refunded.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
