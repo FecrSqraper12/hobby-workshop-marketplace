@@ -22,5 +22,30 @@ services:
       timeout: 5s
       retries: 30
 
+  # NFR-07: a separate MySQL server that holds an exact copy of the primary database.
+  # Fill it with:  python -m scripts.backup_db      Switch the app to it: DB_TARGET=backup
+  # It has its own volume, so it survives losing the primary container and its data.
+  db_backup:
+    image: mysql:8.0
+    container_name: hwm-mysql-backup
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      # Same database name and account as the primary, so a switch needs no other change.
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "${BACKUP_MYSQL_PORT:-3308}:3306"
+    volumes:
+      - db_backup_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   db_data:
+  db_backup_data:
