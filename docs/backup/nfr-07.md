@@ -25,7 +25,10 @@ How `python -m scripts.backup_db` makes an **exact copy**:
    `scripts/init_db.py`), 1,000 rows per `INSERT`, with `FOREIGN_KEY_CHECKS` off only while
    copying.
 4. It **verifies** every table: the same `COUNT(*)` and the same `CHECKSUM TABLE` value on
-   both servers. If any table differs or is missing, it prints `DIFF` and exits with status 1.
+   both servers. It also compares the **schema** through `information_schema`: every column
+   (type, `NULL`, default, character set and collation), every `CHECK` constraint, every key
+   and foreign key with its `ON DELETE` / `ON UPDATE` rule, and the table options. If
+   anything differs or a table is missing, it prints `DIFF` and exits with status 1.
 
 ## Commands
 
@@ -61,9 +64,11 @@ Run `python -m scripts.backup_db` again after any change to the data (for exampl
 
 ## Results
 
-Run `python -m scripts.backup_db --report docs/backup/nfr-07-results.md` on the seeded 1x and
-10x databases and commit the file: it lists the row counts and checksums of every table on
-both servers and the copy time.
+[`nfr-07-results.md`](nfr-07-results.md) has a real run on MySQL 8.0.46: the 1x copy (6,508
+rows, 3.0 s) and the 10x copy (64,829 rows, 7.3 s) with identical row counts, checksums and
+schema on both servers, the switch-over above, and a check that a schema change on the
+backup is detected. To repeat it, run
+`python -m scripts.backup_db --report docs/backup/nfr-07-results.md` on seeded data.
 
 ## Limits
 
