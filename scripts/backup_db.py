@@ -17,7 +17,9 @@ How a copy works:
    SHOW CREATE TABLE statements (columns, keys, CHECK constraints, AUTO_INCREMENT).
 3. Rows are copied table by table in foreign-key order, BATCH_SIZE rows per INSERT.
 4. Every table is verified: same row count and same CHECKSUM TABLE value on both sides.
-   The script exits with status 1 if any table differs.
+   The schema is verified too: columns, CHECK constraints, keys, foreign key rules and
+   table options, read from information_schema. The script exits with status 1 if
+   anything differs.
 
 Only raw SQL through mysql-connector is used (no ORM, no mysqldump).
 """
@@ -135,7 +137,51 @@ def compare(src, dst):
     return [(name, a[name], b[name], a[name] is not None and a[name] == b[name]) for name in names]
 
 
-def format_report(results, source, target, seconds, copied):
+# The schema, read from information_schema, so that it is compared by meaning. (The text of
+# SHOW CREATE TABLE can differ between servers even for the same table, for example whether
+# it repeats "CHARACTER SET utf8mb4" next to each column.)
+SCHEMA_SQL = {
+    "columns": """
+        SELECT TABLE_NAME, ORDINAL_POSITION, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT,
+               CHARACTER_SET_NAME, COLLATION_NAME, EXTRA, COLUMN_KEY
+        FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY 1, 2""",
+    "check constraints": """
+        SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME, cc.CHECK_CLAUSE
+        FROM information_schema.CHECK_CONSTRAINTS cc
+        JOIN information_schema.TABLE_CONSTRAINTS tc
+          ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+        WHERE cc.CONSTRAINT_SCHEMA = DATABASE() ORDER BY 1, 2""",
+    "keys": """
+        SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, ORDINAL_POSITION,
+               REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+        FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() ORDER BY 1, 2, 4""",
+    "foreign key rules": """
+        SELECT TABLE_NAME, CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE
+        FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY 1, 2""",
+    "tables": """
+        SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, AUTO_INCREMENT
+        FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY 1""",
+}
+
+
+def schema_info(conn):
+    cur = conn.cursor()
+    info = {}
+    for part, sql in SCHEMA_SQL.items():
+        cur.execute(sql)
+        info[part] = cur.fetchall()
+    cur.close()
+    conn.commit()
+    return info
+
+
+def compare_schema(src, dst):
+    """One result row per schema part: (part, number of rows in source, equal?)."""
+    a, b = schema_info(src), schema_info(dst)
+    return [(part, len(a[part]), a[part] == b[part]) for part in SCHEMA_SQL]
+
+
+def format_report(results, source, target, seconds, copied, schema=()):
     lines = [
         "# NFR-07 backup run",
         "",
@@ -154,6 +200,9 @@ def format_report(results, source, target, seconds, copied):
     total = sum(s[0] for _, s, _, _ in results if s)
     lines += ["", f"Tables: {len(results)}, rows in source: {total}, "
                   f"all equal: {'yes' if all(ok for *_, ok in results) else 'NO'}"]
+    if schema:
+        lines += ["", "| Schema (information_schema) | Entries in source | Match |", "| --- | ---: | :---: |"]
+        lines += [f"| {part} | {n} | {'yes' if ok else '**NO**'} |" for part, n, ok in schema]
     return "\n".join(lines) + "\n"
 
 
@@ -181,19 +230,22 @@ def main(argv=None):
             print(f"Copied {len(copied)} tables, {sum(copied.values())} rows in {seconds:.2f} s.")
         print(f"Verifying {describe(source)} against {describe(target)}")
         results = compare(src, dst)
+        schema = compare_schema(src, dst)
     finally:
         src.close()
         dst.close()
 
     for name, s, t, ok in results:
         print(f"  {'ok ' if ok else 'DIFF'} {name}: {s[0] if s else 'missing'} / {t[0] if t else 'missing'} rows")
-    report = format_report(results, describe(source), describe(target), seconds, copied)
+    for part, n, ok in schema:
+        print(f"  {'ok ' if ok else 'DIFF'} schema {part}: {n} entries")
+    report = format_report(results, describe(source), describe(target), seconds, copied, schema)
     if args.report:
         with open(args.report, "w", encoding="utf-8") as f:
             f.write(report)
         print(f"Report written to {args.report}")
 
-    if all(ok for *_, ok in results):
+    if all(ok for *_, ok in results) and all(ok for *_, ok in schema):
         print("Backup and primary are identical." if not args.restore else "Primary restored from the backup.")
         return 0
     print("Some tables differ; see above.", file=sys.stderr)
