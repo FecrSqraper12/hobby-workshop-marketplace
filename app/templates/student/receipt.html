@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, badge, icon %}
+
+{% block title %}Receipt · {{ r.title }}{% endblock %}
+{% block description %}Payment receipt for your enrollment in {{ r.title }}.{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title("Payment receipt", "Keep this page as proof of your payment.") }}
+
+  <section class="kd-panel kd-panel--raised kd-stack kd-gap-3" aria-labelledby="receipt-title">
+    <div class="kd-row kd-between">
+      <h2 class="heading-3" id="receipt-title">{{ r.title }}</h2>
+      {% if r.status == "ACTIVE" %}{{ badge("Enrolled", "success") }}{% else %}{{ badge("Dropped") }}{% endif %}
+    </div>
+    <dl class="kd-stack kd-gap-1">
+      <div class="kd-meta-line"><dt>Reference:</dt><dd><strong>{{ reference }}</strong></dd></div>
+      <div class="kd-meta-line"><dt>Student:</dt><dd>{{ r.student }} ({{ r.email }})</dd></div>
+      <div class="kd-meta-line"><dt>Paid on:</dt><dd>{{ r.enrolled_at|full_date }}</dd></div>
+      <div class="kd-meta-line"><dt>Payment method:</dt><dd>{{ method_label }}</dd></div>
+      <div class="kd-meta-line"><dt>Amount paid:</dt><dd><strong>{{ '₺{:,.2f}'.format(r.amount_paid) }}</strong></dd></div>
+    </dl>
+    {% if r.payment_method == "BANK_TRANSFER" %}
+    <p class="body-sm kd-muted">Paid by bank transfer to {{ bank.holder }}, {{ bank.iban }}, with the reference above.</p>
+    {% endif %}
+    {% if r.status == "DROPPED" %}
+    <p class="body-sm kd-muted">You dropped out on {{ r.dropped_at|full_date }}. The payment is kept and is not refunded.</p>
+    {% endif %}
+  </section>
+
+  <section class="kd-panel kd-stack kd-gap-1" aria-labelledby="session-title">
+    <h2 class="heading-3" id="session-title">Session</h2>
+    <span class="kd-meta-line">{{ icon("person") }}{{ r.instructor }} · {{ r.category }}</span>
+    <span class="kd-meta-line">{{ icon("calendar_month") }}{{ date_range(r.start_date, r.end_date) }}</span>
+    <span class="kd-meta-line">{{ icon("schedule") }}{{ r.schedule }}</span>
+    <span class="kd-meta-line">{{ icon("location_on") }}{{ r.venue }}</span>
+  </section>
+
+  <div class="kd-actions">
+    <a class="kd-btn kd-btn--primary" href="{{ url_for('student.enrollments') }}">My enrollments</a>
+    <a class="kd-btn kd-btn--secondary" href="{{ url_for('student.payments') }}">All my payments</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, badge, empty_state, icon %}
+
+{% block title %}My payments{% endblock %}
+{% block description %}Every payment you made for a workshop session, with totals per payment method.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("My payments", "Every payment you made for a workshop session.") }}
+
+  {% if rows %}
+  <div class="kd-stats" aria-label="Payment totals">
+    <div class="kd-stat">{{ icon("payments") }}<span><strong>{{ '₺{:,.2f}'.format(grand.total) }}</strong>Paid in total ({{ grand.payments }} {{ "payment" if grand.payments == 1 else "payments" }})</span></div>
+    {% for t in by_method %}
+    <div class="kd-stat">{{ icon("account_balance" if t.payment_method == "BANK_TRANSFER" else "credit_card") }}<span><strong>{{ '₺{:,.2f}'.format(t.total) }}</strong>{{ payment_methods[t.payment_method] }} ({{ t.payments }})</span></div>
+    {% endfor %}
+  </div>
+
+  <div class="kd-table-wrap" role="region" aria-label="Payment history" tabindex="0">
+    <table class="kd-table">
+      <thead>
+        <tr>
+          <th scope="col">Workshop</th>
+          <th scope="col">Session dates</th>
+          <th scope="col">Paid on</th>
+          <th scope="col">Method</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="kd-visually-hidden">Receipt</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row">{{ row.title }}</th>
+          <td>{{ date_range(row.start_date, row.end_date) }}</td>
+          <td>{{ row.enrolled_at|full_date }}</td>
+          <td>{{ payment_methods[row.payment_method] }}</td>
+          <td class="kd-num">{{ '₺{:,.2f}'.format(row.amount_paid) }}</td>
+          <td>{% if row.status == "ACTIVE" %}{{ badge("Enrolled", "success") }}{% else %}{{ badge("Dropped") }}{% endif %}</td>
+          <td><a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ url_for('student.receipt', session_id=row.session_id) }}" aria-label="Receipt for {{ row.title }}">Receipt</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="body-sm kd-muted">Dropped enrollments stay in the list: dropping out is not refunded.</p>
+  {% else %}
+    {{ empty_state("payments", "No payments yet", "When you enroll in a session, the payment shows up here.",
+                   url_for('main.catalog'), "Browse workshops") }}
+  {% endif %}
+</div>
+{% endblock %}
