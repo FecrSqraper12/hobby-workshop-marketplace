@@ -51,7 +51,7 @@ CATALOG_SQL = f"""
 
 
 WORKSHOP_DETAIL_SQL = f"""
-    SELECT w.title, w.description, c.name AS category, i.full_name AS instructor,
+    SELECT w.title, w.description, w.category_id, c.name AS category, i.full_name AS instructor,
            w.price, {WORKSHOP_REVIEW_SUMMARY_SQL}
     FROM Workshop w
     JOIN Category c ON c.category_id = w.category_id

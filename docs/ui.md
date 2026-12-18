@@ -184,7 +184,7 @@ Import them with `{% from "macros/ui.html" import workshop_card, rating %}`.
 | `rating(avg, count, large=false, count_label=none)` | An average and a count. | Shows "4.3 ★★★★½ (10)". A count of 0 gives "No reviews yet". Includes an `aria-label`. |
 | `badge(text, tone=none, icon_name=none)` | — | `tone` is one of `success`, `danger`, `brand` or `highlight`. Leave it empty for neutral. |
 | `seat_state(seats)` | An int, or None. | Shows "6 seats left", "Only 2 seats left" or "Full". |
-| `workshop_card(w, url, remove_url=none)` | A **Q-01 row** (see below). | Goes in `kd-grid`. `remove_url` shows the wishlist heart, which sends a POST. |
+| `workshop_card(w, url, remove_url=none)` | A **Q-01 row** (see below). | Goes in `kd-grid`. `remove_url` shows the wishlist heart, which sends a POST. The title is an `<h2>`, so put the grid right under the page `<h1>` or an `<h2>` section, never under an `<h3>`. |
 | `result_row(w, url)` | A Q-01 or Q-02 row. | Goes in `kd-results`. A list layout for search. |
 | `alert(message, tone="info")` | — | `tone` is `info`, `success` or `danger`. Flashes use it automatically. |
 | `empty_state(icon_name, title, text, action_url=none, action_label=none)` | — | Use it for every list that can be empty. |
@@ -257,11 +257,11 @@ is missing, add a class to `kindling.css` in the matching section, use tokens
 | Group | Classes |
 |---|---|
 | Layout | `kd-container`, `kd-section` (`--lg`), `kd-stack`, `kd-row`, `kd-between`, `kd-split` (main + 360 px aside), `kd-grid` (`--3`, `--compact`), `kd-narrow`, `kd-panel` (`--raised`, `--lg`), `kd-divider` |
-| Type | `display`, `heading-1`, `heading-2`, `heading-3`, `body-lg`, `body-sm`, `kd-muted`, `kd-eyebrow`, `kd-meta-line`, `kd-price`, `kd-measure` |
+| Type | `display`, `heading-1`, `heading-2`, `heading-3`, `body-lg`, `body-sm`, `kd-muted`, `kd-eyebrow`, `kd-meta-line`, `kd-price` (`--lg`), `kd-measure` |
 | Buttons | `kd-btn` with `--primary`, `--secondary`, `--ghost`, `--danger`, `--danger-outline`; sizes `--sm`, `--lg`, `--icon`, `--block` |
 | Forms | `kd-field`, `kd-label`, `kd-input`, `kd-textarea`, `kd-hint`, `kd-error`, `kd-field--error`, `kd-form-grid`, `kd-span`, `kd-seg`, `kd-choice`, `kd-fieldset`, `kd-actions` (`--stack`) |
 | Status | `kd-badge` (`--success`, `--danger`, `--brand`, `--highlight`), `kd-seats` (`--none`), `kd-alert` (`--success`, `--danger`, `--brand`), `kd-rating` (`--lg`), `kd-stars`, `kd-big-rating` |
-| Content | `kd-card`, `kd-tile`, `kd-tone-*`, `kd-mini-tile`, `kd-result(s)`, `kd-review(s)`, `kd-empty`, `kd-chips` / `kd-chip`, `kd-tabs` / `kd-tab`, `kd-table-wrap` + `kd-table` (`kd-num` for numeric cells), `kd-avatar`, `kd-breadcrumb` |
+| Content | `kd-card`, `kd-tile`, `kd-tone-*`, `kd-mini-tile`, `kd-result(s)`, `kd-review(s)`, `kd-empty`, `kd-chips` / `kd-chip`, `kd-tabs` / `kd-tab`, `kd-table-wrap` + `kd-table` (`kd-num` for numeric cells), `kd-avatar`, `kd-breadcrumb`, `kd-facts` (a `<dl>` of key facts, each pair in a `<div>`) |
 | Page parts | `kd-hero`, `kd-mosaic`, `kd-stats`, `kd-band`, `kd-buybox`, `kd-dialog` |
 | Utilities | `kd-gap-0`, `kd-gap-1`, `kd-gap-2`, `kd-gap-3`, `kd-gap-6` (override a stack's or row's gap), `kd-self-start`, `kd-visually-hidden` |
 
@@ -270,10 +270,18 @@ is missing, add a class to `kindling.css` in the matching section, use tokens
 - `kd-grid`: 1 column, 2 columns from 560 px, 4 columns from 1024 px.
 - `kd-grid--compact`: 2 columns, then 3 from 768 px, then 4 from 1024 px.
 - Header: links move into a menu below 900 px.
-- `kd-split`: stacks below 1024 px.
+- `kd-split`: stacks below 1024 px. Its columns can shrink below their content, so a wide table inside stays in its own scroll box.
 - `kd-form-grid`: 2 columns from 768 px.
 
-Every page must work from 320 px to 1920 px (NFR-03).
+Every page must work from 320 px to 1920 px (NFR-03):
+
+- The page itself never scrolls sideways. Only `kd-table-wrap`, `kd-chips` and `kd-tabs` scroll
+  sideways, inside their own box.
+- Wrap every table in `<div class="kd-table-wrap">`. On phones it scrolls instead of squeezing
+  the page. If the table is long, give the wrapper `role="region"`, an `aria-label` and
+  `tabindex="0"` so keyboard users can scroll it.
+- Use `kd-visually-hidden` for labels that only screen readers need. `kd-table-wrap` keeps them
+  inside the table.
 
 ## 8. Brand
 
@@ -303,5 +311,9 @@ the UI owner, so don't edit tokens in a feature PR.
 - [ ] Every form field has a label, and errors re-render with the submitted values.
 - [ ] Actions that change data use POST, followed by `flash()` and `redirect()`.
 - [ ] Any new icon names are added to `ICON_NAMES`.
-- [ ] Checked at 320, 768 and 1280 px.
-- [ ] Lighthouse accessibility score is at least 90 (NFR-08).
+- [ ] Checked at 320, 768, 1280 and 1920 px, with no sideways scrolling of the page.
+- [ ] Lighthouse accessibility score is at least 90 (NFR-08). To run it from the command line:
+  `npx lighthouse http://127.0.0.1:5000/<page> --only-categories=accessibility --view`. For a
+  signed-in page, add `--extra-headers='{"Cookie": "access_token=<your cookie>"}'`, copying
+  the cookie from the browser's dev tools.
+- [ ] Headings go down one level at a time: `<h1>`, then `<h2>`, then `<h3>`.
