@@ -159,6 +159,7 @@ def init_app(app):
     app.add_template_filter(star_icons)
     app.add_template_global(date_range)
     app.add_template_global(safe_url)
+    app.add_template_global(date.today, name="today")
 
     @app.context_processor
     def inject_ui():

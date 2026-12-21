@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title(title) }}
+  {{ alert(message, "danger" if code in (400, 409) else "info") }}
+  <div class="kd-actions">
+    <a class="kd-btn kd-btn--primary" href="{{ url_for('main.index') }}">Go to the home page</a>
+    <a class="kd-btn kd-btn--secondary" href="{{ url_for('main.catalog') }}">Browse workshops</a>
+  </div>
+</div>
+{% endblock %}

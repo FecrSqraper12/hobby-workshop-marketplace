@@ -21,6 +21,10 @@ WHERE wl.student_id = @student_id
   AND w.is_published = TRUE
   AND NOT EXISTS (SELECT 1 FROM WorkshopBan b
                   WHERE b.workshop_id = w.workshop_id AND b.lifted_at IS NULL)
+  AND EXISTS (SELECT 1 FROM Instructor vi
+              WHERE vi.instructor_id = w.instructor_id AND vi.approval_status = 'APPROVED')
+  AND NOT EXISTS (SELECT 1 FROM UserBan ub
+                  WHERE ub.instructor_id = w.instructor_id AND ub.lifted_at IS NULL)
   AND EXISTS (SELECT 1
               FROM WorkshopSession s
               WHERE s.workshop_id = w.workshop_id

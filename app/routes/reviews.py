@@ -2,7 +2,7 @@
 
 The SQL follows sql/crud/reviews.sql:
 - A student may review a workshop once they have an enrollment (active or dropped) in one
-  of its sessions.
+  of its sessions that has already started.
 - There is one review per student and workshop (primary key student_id, workshop_id).
 - Students change or delete only their own review.
 """
@@ -16,7 +16,7 @@ bp = Blueprint("reviews", __name__, url_prefix="/workshops/<int:workshop_id>/rev
 
 COMMENT_MAX_LENGTH = 2000
 
-# The workshop, if students can see it (same visibility rules as the catalog).
+# The workshop, if students can see it (same rule as VISIBLE_WORKSHOP_SQL in main.py).
 VISIBLE_WORKSHOP_SQL = """
     SELECT w.workshop_id, w.title, c.name AS category
     FROM Workshop w
@@ -26,14 +26,20 @@ VISIBLE_WORKSHOP_SQL = """
       AND w.is_published = TRUE
       AND NOT EXISTS (SELECT 1 FROM WorkshopBan b
                       WHERE b.workshop_id = w.workshop_id AND b.lifted_at IS NULL)
+      AND EXISTS (SELECT 1 FROM Instructor vi
+                  WHERE vi.instructor_id = w.instructor_id AND vi.approval_status = 'APPROVED')
+      AND NOT EXISTS (SELECT 1 FROM UserBan ub
+                      WHERE ub.instructor_id = w.instructor_id AND ub.lifted_at IS NULL)
 """
 
-# 1 if the student has an enrollment (active or dropped) in a session of the workshop.
+# 1 if the student has an enrollment (active or dropped) in a session of the workshop
+# that has already started, so only students who could attend can review.
 HAS_ENROLLMENT_SQL = """
     SELECT EXISTS (SELECT 1
                    FROM EnrollsIn e
                    JOIN WorkshopSession s ON s.session_id = e.session_id
-                   WHERE e.student_id = %s AND s.workshop_id = %s) AS enrolled
+                   WHERE e.student_id = %s AND s.workshop_id = %s
+                     AND s.start_date <= CURRENT_DATE) AS enrolled
 """
 
 OWN_REVIEW_SQL = """
@@ -43,7 +49,8 @@ OWN_REVIEW_SQL = """
     WHERE r.student_id = %s AND r.workshop_id = %s
 """
 
-# CREATE: inserted only if the student has an enrollment in one of the workshop's sessions.
+# CREATE: inserted only if the student has an enrollment in one of the workshop's sessions
+# that has already started.
 INSERT_REVIEW_SQL = """
     INSERT INTO Reviews (student_id, workshop_id, rating, comment)
     SELECT %s, %s, %s, %s
@@ -51,7 +58,8 @@ INSERT_REVIEW_SQL = """
     WHERE EXISTS (SELECT 1
                   FROM EnrollsIn e
                   JOIN WorkshopSession s ON s.session_id = e.session_id
-                  WHERE e.student_id = %s AND s.workshop_id = %s)
+                  WHERE e.student_id = %s AND s.workshop_id = %s
+                    AND s.start_date <= CURRENT_DATE)
 """
 
 # UPDATE: the full primary key in WHERE changes only this student's review.
@@ -123,7 +131,7 @@ def form(workshop_id):
     if own is None:
         enrolled = query(HAS_ENROLLMENT_SQL, (student_id, workshop_id), one=True)["enrolled"]
         if not enrolled:
-            flash("You can review a workshop after you enroll in one of its sessions.", "error")
+            flash("You can review a workshop once a session you enrolled in has started.", "error")
             return redirect(_detail_url(workshop_id))
 
     if request.method == "GET":

@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, render_template
 
 from app import auth_utils, db, ui
 from app.config import Config
@@ -33,5 +33,23 @@ def create_app(config=Config):
     from app.routes import wishlist  # noqa: F401  (adds the wishlist pages to student_bp)
     from app.routes import payment  # noqa: F401  (adds checkout, receipt and payments to student_bp)
     app.register_blueprint(student_bp)
+
+    # Error pages in the site layout instead of the plain browser page. The message passed
+    # to abort() (for example "This session is full.") is shown; otherwise a short default.
+    error_titles = {
+        400: ("Request not accepted", "The form could not be processed. Reload the page and try again."),
+        403: ("Access denied", "You do not have permission to open this page."),
+        404: ("Page not found", "This page does not exist or is no longer available."),
+        405: ("Not allowed", "This action is not available here."),
+        409: ("Not possible", "This action is not possible right now."),
+    }
+
+    def render_error(error):
+        title, default = error_titles[error.code]
+        message = error.description if "description" in vars(error) else default
+        return render_template("error.html", code=error.code, title=title, message=message), error.code
+
+    for code in error_titles:
+        app.register_error_handler(code, render_error)
 
     return app

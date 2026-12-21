@@ -125,7 +125,7 @@
                   edit_url=url_for('reviews.form', workshop_id=workshop_id),
                   delete_url=url_for('reviews.delete', workshop_id=workshop_id)) }}
       {% elif review_state.is_student and not review_state.can_write %}
-        <p class="body-sm kd-muted">Enroll in a session to review this workshop.</p>
+        <p class="body-sm kd-muted">You can review this workshop once a session you enrolled in has started.</p>
       {% endif %}
       {% set others = reviews | rejectattr("student_id", "equalto", current_user.id if review_state.is_student else none) | list %}
       {% if others %}
