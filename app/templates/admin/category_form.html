@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, alert %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Edit category · Admin{% endblock %}
+
+{% block content %}
+<div class="kd-narrow kd-stack kd-gap-6">
+  {{ page_title("Edit category", category.name) }}
+  {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
+  <form class="kd-panel kd-panel--lg kd-stack" method="post" novalidate>
+    {{ field("name", "Name", values.name, errors=errors, required=true, attrs={"maxlength": name_max}) }}
+    {{ field("description", "Description", values.description, errors=errors,
+             hint="Optional, up to %d characters."|format(description_max), attrs={"maxlength": description_max}) }}
+    <p class="body-sm kd-muted">Used by {{ category.workshop_count }} workshop{{ "" if category.workshop_count == 1 else "s" }}.</p>
+    <div class="kd-actions">
+      <button class="kd-btn kd-btn--primary" type="submit">Save changes</button>
+      <a class="kd-btn kd-btn--secondary" href="{{ url_for('admin.categories') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
