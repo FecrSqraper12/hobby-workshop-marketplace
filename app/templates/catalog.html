@@ -1,52 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Workshop Catalog | Hobby Workshop Marketplace{% endblock %}
-{% block content %}
-<h1>Workshop Catalog</h1>
-<form action="{{ url_for('main.catalog') }}" method="get">
-  <label for="category_id">Category</label>
-  <select id="category_id" name="category_id">
-    <option value="">All categories</option>
-    {% for category in categories %}
-    <option value="{{ category.category_id }}"{% if category.category_id == category_id %} selected{% endif %}>{{ category.name }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit">Filter</button>
-</form>
+{% from "macros/ui.html" import page_title, workshop_card, empty_state, alert %}
 
+{% set current = (categories | selectattr("category_id", "equalto", category_id) | first) if category_id else none %}
+
+{% block title %}{{ current.name ~ " workshops" if current else "All workshops" }}{% endblock %}
+{% block description %}Browse approved hobby workshops on Kindling, soonest session first.{% endblock %}
+
+{% block content %}
 {% if invalid_category %}
-<p role="alert">Choose a valid category or select All categories.</p>
-{% elif workshops %}
-<div class="catalog-table" role="region" aria-label="Workshop catalog results" tabindex="0">
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Workshop</th>
-        <th scope="col">Category</th>
-        <th scope="col">Instructor</th>
-        <th scope="col">Price</th>
-        <th scope="col">Next session</th>
-        <th scope="col">Free seats</th>
-        <th scope="col">Average rating</th>
-        <th scope="col">Reviews</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for workshop in workshops %}
-      <tr>
-        <th scope="row"><a href="{{ url_for('main.workshop_detail', workshop_id=workshop.workshop_id) }}">{{ workshop.title }}</a></th>
-        <td>{{ workshop.category }}</td>
-        <td>{{ workshop.instructor }}</td>
-        <td>{{ workshop.price }}</td>
-        <td>{{ workshop.next_run_start or 'No upcoming session' }}</td>
-        <td>{{ workshop.free_seats_next_run if workshop.free_seats_next_run is not none else '—' }}</td>
-        <td>{{ workshop.avg_rating if workshop.avg_rating is not none else 'Not yet rated' }}</td>
-        <td>{{ workshop.review_count }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
+  {{ page_title("All workshops") }}
+  {{ alert("Choose a valid category or select All categories.", "danger") }}
 {% else %}
-<p>No workshops found.</p>
+  {{ page_title(current.name ~ " workshops" if current else "All workshops",
+                ("%d workshop%s, soonest session first"|format(workshops|length, "" if workshops|length == 1 else "s")) if workshops else none) }}
+{% endif %}
+
+<nav class="kd-chips" aria-label="Filter by category">
+  <a class="kd-chip" href="{{ url_for('main.catalog') }}"{% if not category_id and not invalid_category %} aria-current="true"{% endif %}>All categories</a>
+  {% for c in categories %}
+  <a class="kd-chip" href="{{ url_for('main.catalog', category_id=c.category_id) }}"{% if c.category_id == category_id %} aria-current="true"{% endif %}>{{ c.name }}</a>
+  {% endfor %}
+</nav>
+
+{% if not invalid_category %}
+  {% if workshops %}
+  <div class="kd-grid">
+    {% for w in workshops %}
+      {{ workshop_card(w, url_for('main.workshop_detail', workshop_id=w.workshop_id)) }}
+    {% endfor %}
+  </div>
+  {% else %}
+    {{ empty_state("search_off", "No workshops in this category yet",
+                   "New workshops appear here once an admin approves them.",
+                   url_for('main.catalog'), "Show all categories") }}
+  {% endif %}
 {% endif %}
 {% endblock %}
