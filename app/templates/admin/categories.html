@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, tabs, badge, alert, icon %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Categories · Admin{% endblock %}
+{% block description %}Add, rename and delete workshop categories.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("Admin", "Manage the categories that workshops belong to.") }}
+  {{ tabs(admin_tabs, "Admin sections") }}
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="add-title">
+    <h2 class="heading-2" id="add-title">Add a category</h2>
+    {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
+    <form class="kd-panel kd-stack" method="post" action="{{ url_for('admin.create_category') }}" novalidate>
+      <div class="kd-form-grid">
+        {{ field("name", "Name", values.name, errors=errors, required=true, attrs={"maxlength": name_max}) }}
+        {{ field("description", "Description", values.description, errors=errors,
+                 hint="Optional, up to %d characters."|format(description_max), attrs={"maxlength": description_max}) }}
+      </div>
+      <div class="kd-actions">
+        <button class="kd-btn kd-btn--primary" type="submit">{{ icon("add") }}Add category</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="list-title">
+    <div class="kd-row kd-gap-2">
+      <h2 class="heading-2" id="list-title">Categories</h2>
+      {{ badge(categories|length ~ " categories") }}
+    </div>
+    <div class="kd-table-wrap" role="region" aria-labelledby="list-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Description</th>
+            <th scope="col" class="kd-num">Workshops</th>
+            <th scope="col"><span class="kd-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in categories %}
+          <tr>
+            <th scope="row">{{ c.name }}</th>
+            <td>{{ c.description or "—" }}</td>
+            <td class="kd-num">{{ c.workshop_count }}</td>
+            <td>
+              <div class="kd-row kd-gap-2">
+                <a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ url_for('admin.edit_category', category_id=c.category_id) }}" aria-label="Edit {{ c.name }}">{{ icon("edit") }}Edit</a>
+                {% if c.workshop_count == 0 %}
+                <form method="post" action="{{ url_for('admin.delete_category', category_id=c.category_id) }}">
+                  <button class="kd-btn kd-btn--danger-outline kd-btn--sm" type="submit" aria-label="Delete {{ c.name }}">{{ icon("delete") }}Delete</button>
+                </form>
+                {% else %}
+                {{ badge("In use") }}
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
