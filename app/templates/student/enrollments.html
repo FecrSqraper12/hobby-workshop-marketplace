@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import badge, empty_state, page_title %}
+{% from "macros/ui.html" import badge, empty_state, page_title, icon %}
 
 {% block title %}My enrollments{% endblock %}
 {% block description %}View your workshop enrollments and recorded payment details.{% endblock %}
@@ -52,6 +52,31 @@
     </tbody>
   </table>
 </div>
+{% if to_review %}
+<section class="kd-stack kd-gap-3" aria-labelledby="review-title">
+  <h2 class="heading-2" id="review-title">Waiting for your review</h2>
+  <p class="body-sm kd-muted">Workshops you attended but have not reviewed yet.</p>
+  <div class="kd-table-wrap" role="region" aria-labelledby="review-title" tabindex="0">
+    <table class="kd-table">
+      <thead>
+        <tr><th scope="col">Workshop</th><th scope="col"><span class="kd-visually-hidden">Action</span></th></tr>
+      </thead>
+      <tbody>
+        {% for w in to_review %}
+        <tr>
+          <th scope="row"><a href="{{ url_for('main.workshop_detail', workshop_id=w.workshop_id) }}">{{ w.title }}</a></th>
+          <td>
+            <div class="kd-actions">
+              <a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ url_for('reviews.form', workshop_id=w.workshop_id) }}">{{ icon("edit") }}Write a review</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 {% else %}
   {{ empty_state("event_repeat", "No enrollments yet", "Browse workshops to find a session.",
                  url_for('main.catalog'), "Browse workshops") }}
