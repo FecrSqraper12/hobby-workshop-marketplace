@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, tabs, badge, empty_state, alert %}
+{% from "macros/forms.html" import field, select, textarea %}
+
+{% block title %}Workshop bans · Admin{% endblock %}
+{% block description %}Ban inappropriate workshops and lift bans.{% endblock %}
+
+{% block content %}
+<div class="kd-stack kd-gap-6">
+  {{ page_title("Admin", "Ban inappropriate workshops, which hides them from the catalog and search, and lift bans.") }}
+  {{ tabs(admin_tabs, "Admin sections") }}
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="ban-title">
+    <h2 class="heading-2" id="ban-title">Ban a workshop</h2>
+
+    <form class="kd-row kd-gap-2" method="get" action="{{ url_for('admin.workshop_bans') }}" role="search">
+      {{ field("q", "Find a workshop", values.q, type="search",
+               hint="Search by title or instructor name. The list shows up to %d workshops without an active ban."|format(candidate_limit),
+               attrs={"maxlength": 100}) }}
+      <div class="kd-actions">
+        <button class="kd-btn kd-btn--secondary" type="submit">Search</button>
+      </div>
+    </form>
+
+    {% if errors %}{{ alert("Please fix the fields marked below.", "danger") }}{% endif %}
+    {% if workshop_options %}
+    <form class="kd-panel kd-stack" method="post" action="{{ url_for('admin.ban_workshop') }}" novalidate>
+      <input type="hidden" name="q" value="{{ values.q }}">
+      {{ select("workshop_id", "Workshop", workshop_options, selected=values.workshop_id, errors=errors,
+                placeholder="Choose a workshop", required=true) }}
+      {{ textarea("reason", "Reason", values.reason, errors=errors, required=true, maxlength=reason_max,
+                  placeholder="For example: Misleading workshop content.",
+                  hint="Up to %d characters. Kept in the moderation log."|format(reason_max)) }}
+      <div class="kd-actions">
+        <button class="kd-btn kd-btn--danger" type="submit">Ban workshop</button>
+      </div>
+    </form>
+    {% else %}
+      {{ empty_state("search_off", "No workshop found",
+                     "No workshop without an active ban matches “%s”."|format(values.q) if values.q else "Every workshop is banned already.",
+                     url_for('admin.workshop_bans') if values.q else none, "Clear the search" if values.q else none) }}
+    {% endif %}
+  </section>
+
+  <section class="kd-stack kd-gap-3" aria-labelledby="active-title">
+    <div class="kd-row kd-gap-2">
+      <h2 class="heading-2" id="active-title">Active bans</h2>
+      {{ badge(active_bans|length ~ " active", "danger" if active_bans else none) }}
+    </div>
+    {% if active_bans %}
+    <div class="kd-table-wrap" role="region" aria-labelledby="active-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">Workshop</th>
+            <th scope="col">Instructor</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Banned</th>
+            <th scope="col">By</th>
+            <th scope="col">Days</th>
+            <th scope="col"><span class="kd-visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in active_bans %}
+          <tr>
+            <th scope="row">{{ b.title }}</th>
+            <td>{{ b.instructor }}</td>
+            <td>{{ b.reason }}</td>
+            <td>{{ b.banned_at|full_date }}</td>
+            <td>{{ b.banned_by }}</td>
+            <td>{{ b.days_active }}</td>
+            <td>
+              <div class="kd-actions">
+                <form method="post" action="{{ url_for('admin.lift_workshop_ban', workshop_ban_id=b.workshop_ban_id) }}">
+                  <button class="kd-btn kd-btn--secondary kd-btn--sm" type="submit" aria-label="Lift the ban on {{ b.title }}">Lift ban</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state("check_circle", "No active bans", "Every approved and published workshop is visible in the catalog.") }}
+    {% endif %}
+  </section>
+
+  {% if lifted_bans %}
+  <section class="kd-stack kd-gap-3" aria-labelledby="lifted-title">
+    <h2 class="heading-2" id="lifted-title">Recently lifted</h2>
+    <div class="kd-table-wrap" role="region" aria-labelledby="lifted-title" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col">Workshop</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Banned</th>
+            <th scope="col">Lifted</th>
+            <th scope="col">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in lifted_bans %}
+          <tr>
+            <th scope="row">{{ b.title }}</th>
+            <td>{{ b.reason }}</td>
+            <td>{{ b.banned_at|full_date }}</td>
+            <td>{{ b.lifted_at|full_date }}</td>
+            <td>{{ b.lifted_by }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
