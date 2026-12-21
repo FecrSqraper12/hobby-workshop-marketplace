@@ -11,8 +11,10 @@
   {{ page_title("All workshops") }}
   {{ alert("Choose a valid category or select All categories.", "danger") }}
 {% else %}
-  {{ page_title(current.name ~ " workshops" if current else "All workshops",
-                ("%d workshop%s, soonest session first"|format(workshops|length, "" if workshops|length == 1 else "s")) if workshops else none) }}
+  {% call page_title(current.name ~ " workshops" if current else "All workshops",
+                ("%d workshop%s, soonest session first"|format(workshops|length, "" if workshops|length == 1 else "s")) if workshops else none) %}
+    <a class="kd-btn kd-btn--secondary" href="{{ url_for('main.top_rated') }}">Best rated</a>
+  {% endcall %}
 {% endif %}
 
 <nav class="kd-chips" aria-label="Filter by category">

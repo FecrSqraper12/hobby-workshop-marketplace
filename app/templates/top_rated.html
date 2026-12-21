@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import page_title, rating, tile, empty_state %}
+
+{% block title %}Best rated{% endblock %}
+{% block description %}The best-rated workshops in every category.{% endblock %}
+
+{% block content %}
+{{ page_title("Best rated", "The top %d workshops of each category by average rating."|format(top)) }}
+{% if groups %}
+  {% for g in groups %}
+  <section class="kd-stack kd-gap-3" aria-labelledby="cat-{{ g.category_id }}">
+    <div class="kd-row kd-between">
+      <h2 class="heading-2" id="cat-{{ g.category_id }}">{{ g.category }}</h2>
+      <a href="{{ url_for('main.catalog', category_id=g.category_id) }}">All {{ g.total }} {{ g.category }} workshop{{ "" if g.total == 1 else "s" }}</a>
+    </div>
+    <div class="kd-table-wrap" role="region" aria-labelledby="cat-{{ g.category_id }}" tabindex="0">
+      <table class="kd-table">
+        <thead>
+          <tr>
+            <th scope="col" class="kd-num">Rank</th>
+            <th scope="col">Workshop</th>
+            <th scope="col">Instructor</th>
+            <th scope="col">Rating</th>
+            <th scope="col" class="kd-num">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in g.workshops %}
+          <tr>
+            <td class="kd-num">{{ loop.index }}</td>
+            <th scope="row"><a href="{{ url_for('main.workshop_detail', workshop_id=w.workshop_id) }}">{{ w.title }}</a></th>
+            <td>{{ w.instructor }}</td>
+            <td>{{ rating(w.avg_rating, w.review_count) }}</td>
+            <td class="kd-num">{{ w.price|lira }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+  {{ empty_state("star", "No workshops yet", "Published workshops will appear here.", url_for('main.catalog'), "Browse workshops") }}
+{% endif %}
+{% endblock %}

@@ -41,6 +41,22 @@ ENROLLMENT_SESSION_SQL = f"""
     WHERE s.session_id = %s AND {VISIBLE_WORKSHOP_SQL}
 """
 
+# Q-05 (sql/queries/q05_not_reviewed.sql): the workshops the student enrolled in (active or
+# dropped) but has not reviewed yet, limited to runs that have started (when reviewing is
+# allowed) and to workshops students can still see. Shown on My enrollments as a prompt.
+NOT_REVIEWED_SQL = f"""
+    SELECT DISTINCT w.workshop_id, w.title
+    FROM EnrollsIn e
+    JOIN WorkshopSession s ON s.session_id = e.session_id
+    JOIN Workshop w        ON w.workshop_id = s.workshop_id
+    WHERE e.student_id = %s
+      AND s.start_date <= CURRENT_DATE
+      AND {VISIBLE_WORKSHOP_SQL}
+      AND NOT EXISTS (SELECT 1 FROM Reviews r
+                      WHERE r.student_id = e.student_id AND r.workshop_id = s.workshop_id)
+    ORDER BY w.title
+"""
+
 LOCK_SESSION_SQL = "SELECT session_id FROM WorkshopSession WHERE session_id = %s FOR UPDATE"
 
 INSERT_ENROLLMENT_SQL = """
@@ -100,8 +116,10 @@ def require_available(offer):
 @bp.get("/enrollments")
 def enrollments():
     rows = query(HISTORY_SQL, (g.user["id"],))
+    to_review = query(NOT_REVIEWED_SQL, (g.user["id"],))
     return render_template(
-        "student/enrollments.html", rows=rows, payment_methods=PAYMENT_METHODS, csrf_token=csrf_token()
+        "student/enrollments.html", rows=rows, to_review=to_review,
+        payment_methods=PAYMENT_METHODS, csrf_token=csrf_token()
     )
 
 

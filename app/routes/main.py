@@ -126,6 +126,28 @@ SEARCH_SQL = f"""
 
 SEARCH_MAX_LENGTH = 100
 
+# Q-03 (sql/queries/q03_category_ranking.sql): the visible workshops of each category,
+# best average rating first and unreviewed workshops last. The Flask version also returns
+# the instructor so the page can show it; the page keeps the top TOP_PER_CATEGORY rows.
+CATEGORY_RANKING_SQL = f"""
+    SELECT c.category_id,
+           c.name                  AS category,
+           w.workshop_id,
+           w.title,
+           i.full_name             AS instructor,
+           w.price,
+           ROUND(AVG(r.rating), 2) AS avg_rating,
+           COUNT(r.rating)         AS review_count
+    FROM Category c
+    JOIN Workshop w     ON w.category_id = c.category_id
+    JOIN Instructor i   ON i.instructor_id = w.instructor_id
+    LEFT JOIN Reviews r ON r.workshop_id = w.workshop_id
+    WHERE {VISIBLE_WORKSHOP_SQL}
+    GROUP BY c.category_id, c.name, w.workshop_id, w.title, i.full_name, w.price
+    ORDER BY c.name, AVG(r.rating) IS NULL, avg_rating DESC, review_count DESC, w.title
+"""
+TOP_PER_CATEGORY = 3
+
 
 def like_escape(text):
     """Make % and _ in the user's keyword match literally inside LIKE."""
@@ -161,6 +183,20 @@ def index():
     categories = query(CATEGORY_COUNTS_SQL)
     total = sum(c["workshop_count"] for c in categories)
     return render_template("index.html", categories=categories, total=total)
+
+
+@bp.get("/top-rated")
+def top_rated():
+    groups = []
+    for row in query(CATEGORY_RANKING_SQL):
+        if not groups or groups[-1]["category_id"] != row["category_id"]:
+            groups.append({"category_id": row["category_id"], "category": row["category"],
+                           "workshops": [], "total": 0})
+        group = groups[-1]
+        group["total"] += 1
+        if len(group["workshops"]) < TOP_PER_CATEGORY:
+            group["workshops"].append(row)
+    return render_template("top_rated.html", groups=groups, top=TOP_PER_CATEGORY)
 
 
 @bp.get("/catalog")

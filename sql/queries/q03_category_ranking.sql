@@ -38,4 +38,5 @@ ORDER BY
     c.name ASC,
     (AVG(r.rating) IS NULL) ASC,
     avg_rating DESC,
-    review_count DESC;
+    review_count DESC,
+    w.title ASC;

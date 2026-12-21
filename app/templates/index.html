@@ -33,7 +33,10 @@
 
 {% block content %}
 <section class="kd-stack kd-gap-6" id="categories" aria-labelledby="cat-title">
-  <h2 class="heading-2" id="cat-title">Browse by category</h2>
+  <div class="kd-row kd-between">
+    <h2 class="heading-2" id="cat-title">Browse by category</h2>
+    <a href="{{ url_for('main.top_rated') }}">See the best-rated workshops in each category</a>
+  </div>
   <div class="kd-grid kd-grid--compact">
     {% for c in categories %}
       {{ category_card(c, safe_url('main.catalog', category_id=c.category_id)) }}
