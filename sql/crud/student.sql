@@ -1,0 +1,10 @@
+-- Student account deletion: the logged-in student may delete their own account
+-- only when no enrollment or ban history exists. Reviews and wishlist entries
+-- are removed by ON DELETE CASCADE. The application verifies the password.
+--
+-- Parameterized reference statement for app/routes/student.py:
+--
+-- DELETE FROM Student
+-- WHERE student_id = %s
+--   AND NOT EXISTS (SELECT 1 FROM EnrollsIn e WHERE e.student_id = Student.student_id)
+--   AND NOT EXISTS (SELECT 1 FROM UserBan b WHERE b.student_id = Student.student_id);

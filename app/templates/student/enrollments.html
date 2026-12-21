@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import badge, empty_state, page_title, icon %}
+{% from "macros/ui.html" import badge, empty_state, page_title, icon, alert %}
+{% from "macros/forms.html" import field %}
 
 {% block title %}My enrollments{% endblock %}
 {% block description %}View your workshop enrollments and recorded payment details.{% endblock %}
@@ -81,4 +82,21 @@
   {{ empty_state("event_repeat", "No enrollments yet", "Browse workshops to find a session.",
                  url_for('main.catalog'), "Browse workshops") }}
 {% endif %}
+
+<section class="kd-stack kd-gap-3" aria-labelledby="delete-title">
+  <h2 class="heading-2" id="delete-title">Delete my account</h2>
+  {% if delete_error %}{{ alert(delete_error, "danger") }}{% endif %}
+  {% if rows %}
+  <p class="body-sm kd-muted">Accounts with enrollment history cannot be deleted.</p>
+  {% else %}
+  <form class="kd-panel kd-stack" method="post" action="{{ url_for('student.delete_account') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="body-sm">This removes your account, reviews and wishlist. It cannot be undone.</p>
+    {{ field("password", "Confirm with your password", type="password", required=true, attrs={"autocomplete": "current-password"}) }}
+    <div class="kd-actions">
+      <button class="kd-btn kd-btn--danger" type="submit">Delete my account</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
 {% endblock %}
