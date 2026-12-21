@@ -8,11 +8,39 @@ from app.routes.reviews import review_state
 bp = Blueprint("main", __name__)
 
 
+# A workshop is visible to students when it is approved and published, has no active ban,
+# and its instructor is approved and not banned.
 VISIBLE_WORKSHOP_SQL = """
     w.approval_status = 'APPROVED'
     AND w.is_published = TRUE
     AND NOT EXISTS (SELECT 1 FROM WorkshopBan b
                     WHERE b.workshop_id = w.workshop_id AND b.lifted_at IS NULL)
+    AND EXISTS (SELECT 1 FROM Instructor vi
+                WHERE vi.instructor_id = w.instructor_id AND vi.approval_status = 'APPROVED')
+    AND NOT EXISTS (SELECT 1 FROM UserBan ub
+                    WHERE ub.instructor_id = w.instructor_id AND ub.lifted_at IS NULL)
+"""
+
+# A run is open while it has not ended and still has a free seat: the same rule the
+# enrollment page uses. The "next session" shown for a workshop is its earliest open run.
+OPEN_RUN_SQL = """
+    s.workshop_id = w.workshop_id
+    AND s.end_date >= CURRENT_DATE
+    AND s.capacity > (SELECT COUNT(*) FROM EnrollsIn e
+                      WHERE e.session_id = s.session_id AND e.status = 'ACTIVE')
+"""
+
+# Start date, schedule and free seats of that one run. Each subquery picks the same run
+# (same filter, same ORDER BY ... LIMIT 1), so the three values always belong together.
+NEXT_RUN_COLUMNS_SQL = f"""
+    (SELECT s.start_date FROM WorkshopSession s WHERE {OPEN_RUN_SQL}
+     ORDER BY s.start_date, s.session_id LIMIT 1) AS next_run_start,
+    (SELECT s.schedule FROM WorkshopSession s WHERE {OPEN_RUN_SQL}
+     ORDER BY s.start_date, s.session_id LIMIT 1) AS schedule,
+    (SELECT s.capacity - (SELECT COUNT(*) FROM EnrollsIn e
+                          WHERE e.session_id = s.session_id AND e.status = 'ACTIVE')
+     FROM WorkshopSession s WHERE {OPEN_RUN_SQL}
+     ORDER BY s.start_date, s.session_id LIMIT 1) AS free_seats_next_run
 """
 
 WORKSHOP_REVIEW_SUMMARY_SQL = """
@@ -23,23 +51,14 @@ WORKSHOP_REVIEW_SUMMARY_SQL = """
 """
 
 # Q-01 catalog query with request-local parameters instead of MySQL session variables.
+# The next session is the earliest open run (OPEN_RUN_SQL).
 CATALOG_SQL = f"""
     SELECT w.workshop_id,
            w.title,
            c.name AS category,
            i.full_name AS instructor,
            w.price,
-           (SELECT MIN(s.start_date)
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE) AS next_run_start,
-           (SELECT s.capacity - (SELECT COUNT(*) FROM EnrollsIn e
-                                 WHERE e.session_id = s.session_id AND e.status = 'ACTIVE')
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE
-            ORDER BY s.start_date, s.session_id
-            LIMIT 1) AS free_seats_next_run,
+           {NEXT_RUN_COLUMNS_SQL},
            {WORKSHOP_REVIEW_SUMMARY_SQL}
     FROM Workshop w
     JOIN Category c ON c.category_id = w.category_id
@@ -82,7 +101,7 @@ WORKSHOP_REVIEWS_SQL = """
 
 
 # Q-02 (sql/queries/q02_keyword_search.sql): keyword search, optionally within a
-# category, best-rated first. Like the catalog query, it adds the next upcoming
+# category, best-rated first. Like the catalog query, it adds the next open
 # session (start date, schedule, free seats) for the result rows.
 SEARCH_SQL = f"""
     SELECT w.workshop_id,
@@ -92,23 +111,7 @@ SEARCH_SQL = f"""
            w.price,
            ROUND(AVG(r.rating), 2) AS avg_rating,
            COUNT(r.rating)         AS review_count,
-           (SELECT MIN(s.start_date)
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE) AS next_run_start,
-           (SELECT s.schedule
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE
-            ORDER BY s.start_date, s.session_id
-            LIMIT 1) AS schedule,
-           (SELECT s.capacity - (SELECT COUNT(*) FROM EnrollsIn e
-                                 WHERE e.session_id = s.session_id AND e.status = 'ACTIVE')
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE
-            ORDER BY s.start_date, s.session_id
-            LIMIT 1) AS free_seats_next_run
+           {NEXT_RUN_COLUMNS_SQL}
     FROM Workshop w
     JOIN Category c     ON c.category_id = w.category_id
     JOIN Instructor i   ON i.instructor_id = w.instructor_id
@@ -141,16 +144,13 @@ def table_counts():
 
 
 # Visible workshops per category, with the catalog's visibility rules
-# (approved, published, no active ban). Categories with none still appear.
-CATEGORY_COUNTS_SQL = """
+# (VISIBLE_WORKSHOP_SQL). Categories with none still appear.
+CATEGORY_COUNTS_SQL = f"""
     SELECT c.category_id, c.name, COUNT(w.workshop_id) AS workshop_count
     FROM Category c
     LEFT JOIN Workshop w
            ON w.category_id = c.category_id
-          AND w.approval_status = 'APPROVED'
-          AND w.is_published = TRUE
-          AND NOT EXISTS (SELECT 1 FROM WorkshopBan b
-                          WHERE b.workshop_id = w.workshop_id AND b.lifted_at IS NULL)
+          AND {VISIBLE_WORKSHOP_SQL}
     GROUP BY c.category_id, c.name
     ORDER BY c.name
 """

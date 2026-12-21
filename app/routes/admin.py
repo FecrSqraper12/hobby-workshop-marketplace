@@ -139,12 +139,23 @@ def decide_workshop(workshop_id):
         abort(400)
 
     workshop = query(
-        "SELECT workshop_id, title FROM Workshop WHERE workshop_id = %s",
+        """
+        SELECT w.workshop_id, w.title, i.full_name AS instructor_name,
+               i.approval_status AS instructor_status
+        FROM Workshop w
+        JOIN Instructor i ON i.instructor_id = w.instructor_id
+        WHERE w.workshop_id = %s
+        """,
         (workshop_id,),
         one=True,
     )
     if workshop is None:
         abort(404)
+
+    if decision == "APPROVED" and workshop["instructor_status"] != "APPROVED":
+        flash(f"Approve the instructor {workshop['instructor_name']} first; "
+              f"only workshops of approved instructors can be approved.", "error")
+        return redirect(url_for("admin.approvals", status=_status_filter()))
 
     if decision == "REJECTED":
         execute(

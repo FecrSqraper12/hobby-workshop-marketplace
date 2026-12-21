@@ -38,6 +38,10 @@ WHERE w.approval_status = 'APPROVED'
                   FROM WorkshopBan b
                   WHERE b.workshop_id = w.workshop_id
                     AND b.lifted_at IS NULL)
+  AND EXISTS (SELECT 1 FROM Instructor vi
+              WHERE vi.instructor_id = w.instructor_id AND vi.approval_status = 'APPROVED')
+  AND NOT EXISTS (SELECT 1 FROM UserBan ub
+                  WHERE ub.instructor_id = w.instructor_id AND ub.lifted_at IS NULL)
   AND (w.title LIKE CONCAT('%', @keyword, '%')
        OR w.description LIKE CONCAT('%', @keyword, '%'))
   AND (@category_id IS NULL OR w.category_id = @category_id)

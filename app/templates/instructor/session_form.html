@@ -27,7 +27,7 @@
              attrs={"maxlength": 200}) }}
     {{ field("capacity", "Capacity (seats)", form.get("capacity", ""), type="number", errors=errors, required=true,
              hint=("Currently " ~ session_obj.active_enrolled ~ " active enrollment(s).") if is_edit else "Maximum number of students for this run.",
-             attrs={"min": session_obj.active_enrolled if is_edit and session_obj.active_enrolled > 1 else 1, "step": 1}) }}
+             attrs={"min": session_obj.active_enrolled if is_edit and session_obj.active_enrolled > 1 else 1, "max": 500, "step": 1}) }}
     <div class="kd-actions">
       <button class="kd-btn kd-btn--primary" type="submit">{{ "Save changes" if is_edit else "Create session" }}</button>
       <a class="kd-btn kd-btn--secondary" href="{{ url_for('instructor.sessions', workshop_id=workshop.workshop_id) }}">Cancel</a>

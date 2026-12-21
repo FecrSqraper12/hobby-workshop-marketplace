@@ -58,7 +58,11 @@ def _parse_date(raw):
         return None
 
 
-def _validate_session_form(form, min_capacity=1):
+MAX_CAPACITY = 500
+
+
+def _validate_session_form(form, min_capacity=1, original=None):
+    """original: the run being edited (None for a new run)."""
     start_raw = form.get("start_date", "").strip()
     end_raw = form.get("end_date", "").strip()
     schedule = form.get("schedule", "").strip()
@@ -73,6 +77,8 @@ def _validate_session_form(form, min_capacity=1):
         errors["start_date"] = "Enter a start date."
     elif start_dt is None:
         errors["start_date"] = "Enter a valid start date."
+    elif start_dt < date.today() and (original is None or start_dt != original["start_date"]):
+        errors["start_date"] = "The start date cannot be in the past."
 
     if not end_raw:
         errors["end_date"] = "Enter an end date."
@@ -80,6 +86,8 @@ def _validate_session_form(form, min_capacity=1):
         errors["end_date"] = "Enter a valid end date."
     elif start_dt is not None and end_dt < start_dt:
         errors["end_date"] = "End date must be on or after the start date."
+    elif end_dt < date.today() and (original is None or end_dt != original["end_date"]):
+        errors["end_date"] = "The end date cannot be in the past."
 
     if not schedule:
         errors["schedule"] = "Enter the weekly schedule (e.g. Saturdays 10:00–12:00)."
@@ -102,6 +110,8 @@ def _validate_session_form(form, min_capacity=1):
         else:
             if capacity <= 0:
                 errors["capacity"] = "Capacity must be at least 1."
+            elif capacity > MAX_CAPACITY:
+                errors["capacity"] = f"Capacity can be at most {MAX_CAPACITY}."
             elif capacity < min_capacity:
                 errors["capacity"] = f"Capacity cannot be less than {min_capacity} (active enrollments)."
 
@@ -283,7 +293,7 @@ def edit_session(workshop_id, session_id):
         )
 
     min_cap = max(1, session_obj["active_enrolled"])
-    cleaned, errors = _validate_session_form(request.form, min_capacity=min_cap)
+    cleaned, errors = _validate_session_form(request.form, min_capacity=min_cap, original=session_obj)
     if errors:
         return render_template(
             "instructor/session_form.html",

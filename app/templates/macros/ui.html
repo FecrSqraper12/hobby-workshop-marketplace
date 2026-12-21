@@ -73,8 +73,8 @@
     {{ rating(w.avg_rating, w.review_count) }}
     <p class="kd-card__meta">
       {%- if w.next_run_start -%}
-        {% if w.schedule %}{{ w.schedule }} · {% endif %}starts {{ w.next_run_start|day_month }}
-      {%- else -%}No upcoming sessions{%- endif -%}
+        {% if w.schedule %}{{ w.schedule }} · {% endif %}{{ 'running since' if w.next_run_start <= today() else 'starts' }} {{ w.next_run_start|day_month }}
+      {%- else -%}No open sessions{%- endif -%}
     </p>
     <div class="kd-card__price"><span class="kd-price">{{ w.price|lira }}</span>{{ seat_state(w.free_seats_next_run if w.next_run_start else none) }}</div>
   </div>
@@ -90,9 +90,9 @@
     <p class="body-sm kd-muted">{{ w.instructor }}</p>
     {{ rating(w.avg_rating, w.review_count) }}
     {% if w.next_run_start %}
-    <span class="kd-meta-line">{{ icon("calendar_month") }}{% if w.schedule %}{{ w.schedule }} · {% endif %}starts {{ w.next_run_start|day_month }}</span>
+    <span class="kd-meta-line">{{ icon("calendar_month") }}{% if w.schedule %}{{ w.schedule }} · {% endif %}{{ 'running since' if w.next_run_start <= today() else 'starts' }} {{ w.next_run_start|day_month }}</span>
     {% else %}
-    <span class="kd-meta-line">{{ icon("calendar_month") }}No upcoming sessions</span>
+    <span class="kd-meta-line">{{ icon("calendar_month") }}No open sessions</span>
     {% endif %}
     <span>{{ badge(w.category) }}</span>
   </div>

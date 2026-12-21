@@ -2,7 +2,7 @@ from flask import flash, g, redirect, render_template, request, url_for
 from mysql.connector import IntegrityError
 
 from app.db import execute, query
-from app.routes.main import VISIBLE_WORKSHOP_SQL, WORKSHOP_REVIEW_SUMMARY_SQL
+from app.routes.main import NEXT_RUN_COLUMNS_SQL, VISIBLE_WORKSHOP_SQL, WORKSHOP_REVIEW_SUMMARY_SQL
 from app.routes.student import bp
 
 OPEN_RUN_SQL = """
@@ -23,17 +23,7 @@ WISHLIST_SQL = f"""
            i.full_name AS instructor,
            w.price,
            wl.added_at,
-           (SELECT MIN(s.start_date)
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE) AS next_run_start,
-           (SELECT s.capacity - (SELECT COUNT(*) FROM EnrollsIn e
-                                 WHERE e.session_id = s.session_id AND e.status = 'ACTIVE')
-            FROM WorkshopSession s
-            WHERE s.workshop_id = w.workshop_id
-              AND s.start_date >= CURRENT_DATE
-            ORDER BY s.start_date, s.session_id
-            LIMIT 1) AS free_seats_next_run,
+           {NEXT_RUN_COLUMNS_SQL},
            {WORKSHOP_REVIEW_SUMMARY_SQL}
     FROM Wishlists wl
     JOIN Workshop w ON w.workshop_id = wl.workshop_id
