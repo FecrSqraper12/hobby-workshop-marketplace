@@ -96,7 +96,7 @@
               {% if is_student %}
               <td>
                 {% if s.can_enroll and s.free_seats > 0 %}
-                <a class="kd-btn kd-btn--primary kd-btn--sm" href="{{ url_for('student.enroll', session_id=s.session_id) }}">Enroll<span class="kd-visually-hidden"> for {{ date_range(s.start_date, s.end_date) }}</span></a>
+                <a class="kd-btn kd-btn--primary kd-btn--sm" href="{{ url_for('student.checkout', session_id=s.session_id) }}">Enroll<span class="kd-visually-hidden"> for {{ date_range(s.start_date, s.end_date) }}</span></a>
                 {% else %}
                 <span class="body-sm kd-muted">Unavailable</span>
                 {% endif %}

@@ -38,6 +38,7 @@ NAV_LINKS = {
         ("catalog", "Workshops", "main.catalog"),
         ("enrollments", "My enrollments", "student.enrollments"),
         ("wishlist", "Wishlist", "student.wishlist"),
+        ("payments", "Payments", "student.payments"),
     ],
     "instructor": [
         ("catalog", "Workshops", "main.catalog"),

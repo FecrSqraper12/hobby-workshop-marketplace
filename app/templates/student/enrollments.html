@@ -37,12 +37,15 @@
         </td>
         <td>{{ row.dropped_at | full_date if row.dropped_at else '—' }}</td>
         <td>
-          {% if row.can_drop %}
-          <form method="post" action="{{ url_for('student.drop_enrollment', session_id=row.session_id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="kd-btn kd-btn--danger-outline kd-btn--sm">Drop out</button>
-          </form>
-          {% endif %}
+          <div class="kd-actions">
+            <a class="kd-btn kd-btn--secondary kd-btn--sm" href="{{ url_for('student.receipt', session_id=row.session_id) }}">Receipt</a>
+            {% if row.can_drop %}
+            <form method="post" action="{{ url_for('student.drop_enrollment', session_id=row.session_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="kd-btn kd-btn--danger-outline kd-btn--sm">Drop out</button>
+            </form>
+            {% endif %}
+          </div>
         </td>
       </tr>
       {% endfor %}
