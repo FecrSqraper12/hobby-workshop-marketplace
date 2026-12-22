@@ -3,10 +3,11 @@ from hmac import compare_digest
 from secrets import token_urlsafe
 
 from flask import (
-    Blueprint, abort, flash, g, redirect, render_template, request, session, url_for,
+    Blueprint, abort, flash, g, make_response, redirect, render_template, request, session, url_for,
 )
+from mysql.connector import IntegrityError
 
-from app.auth_utils import role_required
+from app.auth_utils import JWT_COOKIE_NAME, check_password, role_required
 from app.db import query, transaction
 from app.routes.main import VISIBLE_WORKSHOP_SQL
 
@@ -55,6 +56,15 @@ NOT_REVIEWED_SQL = f"""
       AND NOT EXISTS (SELECT 1 FROM Reviews r
                       WHERE r.student_id = e.student_id AND r.workshop_id = s.workshop_id)
     ORDER BY w.title
+"""
+
+# DELETE: a student removes their own account only without enrollment or ban history.
+# Reviews and wishlist entries are deleted with the account (ON DELETE CASCADE).
+DELETE_ACCOUNT_SQL = """
+    DELETE FROM Student
+    WHERE student_id = %s
+      AND NOT EXISTS (SELECT 1 FROM EnrollsIn e WHERE e.student_id = Student.student_id)
+      AND NOT EXISTS (SELECT 1 FROM UserBan b WHERE b.student_id = Student.student_id)
 """
 
 LOCK_SESSION_SQL = "SELECT session_id FROM WorkshopSession WHERE session_id = %s FOR UPDATE"
@@ -119,8 +129,48 @@ def enrollments():
     to_review = query(NOT_REVIEWED_SQL, (g.user["id"],))
     return render_template(
         "student/enrollments.html", rows=rows, to_review=to_review,
-        payment_methods=PAYMENT_METHODS, csrf_token=csrf_token()
+        payment_methods=PAYMENT_METHODS, csrf_token=csrf_token(), delete_error=None
     )
+
+
+@bp.post("/account/delete")
+def delete_account():
+    require_csrf()
+    student_id = g.user["id"]
+    error = None
+    try:
+        with transaction() as cur:
+            cur.execute("SELECT password_hash FROM Student WHERE student_id = %s FOR UPDATE", (student_id,))
+            account = cur.fetchone()
+            if account is None:
+                error = "This account is no longer available."
+            elif not check_password(account["password_hash"], request.form.get("password", "")):
+                error = "The password is not correct."
+            else:
+                cur.execute("SELECT 1 FROM EnrollsIn WHERE student_id = %s LIMIT 1", (student_id,))
+                if cur.fetchone():
+                    error = "Accounts with enrollment history cannot be deleted."
+                else:
+                    cur.execute("SELECT 1 FROM UserBan WHERE student_id = %s LIMIT 1", (student_id,))
+                    if cur.fetchone():
+                        error = "Accounts with ban history cannot be deleted."
+                    else:
+                        cur.execute(DELETE_ACCOUNT_SQL, (student_id,))
+                        if cur.rowcount != 1:
+                            error = "The account was not deleted. Please try again."
+    except IntegrityError:
+        error = "The account could not be deleted because related records exist."
+    if error:
+        return render_template(
+            "student/enrollments.html", rows=query(HISTORY_SQL, (student_id,)),
+            to_review=query(NOT_REVIEWED_SQL, (student_id,)), payment_methods=PAYMENT_METHODS,
+            csrf_token=csrf_token(), delete_error=error,
+        ), 400
+    response = make_response(redirect(url_for("main.index")))
+    response.delete_cookie(JWT_COOKIE_NAME)
+    session.clear()
+    flash("Your account was deleted.", "info")
+    return response
 
 
 @bp.route("/enroll/<session_id>", methods=["GET", "POST"])
